@@ -262,6 +262,7 @@ summary:focus-visible {
 }
 .search-trigger,
 .model-note-trigger,
+.sound-toggle,
 .text-index-link {
   padding: 6px 9px;
   border: 1px solid rgba(133, 184, 217, .16);
@@ -286,6 +287,8 @@ summary:focus-visible {
 .search-trigger[aria-expanded="true"],
 .model-note-trigger:hover,
 .model-note-trigger[aria-expanded="true"],
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"],
 .text-index-link:hover {
   color: #e2f6ff;
   border-color: rgba(118, 207, 245, .42);
@@ -1459,4 +1462,89 @@ summary:focus-visible {
   color: #e6ebf1;
   font-size: 15px;
   line-height: 1.66;
+}
+
+/* Entrance: on a plain first visit the title and controls wait for the sphere
+   to light from the core outward. Pure CSS, so the interface still appears if
+   the scene never starts. Deep links skip it because data-first-view is absent. */
+@keyframes entrance-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes entrance-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.experience[data-first-view] .intro h1 {
+  animation: entrance-rise 1.8s cubic-bezier(.2, .7, .2, 1) 3.9s both;
+}
+.experience[data-first-view] .intro .eyebrow,
+.experience[data-first-view] .intro .lede,
+.experience[data-first-view] .intro .legend {
+  animation: entrance-fade 1.4s ease 4.9s both;
+}
+.experience[data-first-view] .topbar,
+.experience[data-first-view] .controls,
+.experience[data-first-view] .scroll-hint {
+  animation: entrance-fade 1.4s ease 5.4s both;
+}
+.experience[data-first-view][data-entrance-done] .intro h1,
+.experience[data-first-view][data-entrance-done] .intro .eyebrow,
+.experience[data-first-view][data-entrance-done] .intro .lede,
+.experience[data-first-view][data-entrance-done] .intro .legend,
+.experience[data-first-view][data-entrance-done] .topbar,
+.experience[data-first-view][data-entrance-done] .controls,
+.experience[data-first-view][data-entrance-done] .scroll-hint {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experience[data-first-view] .intro h1,
+  .experience[data-first-view] .intro .eyebrow,
+  .experience[data-first-view] .intro .lede,
+  .experience[data-first-view] .intro .legend,
+  .experience[data-first-view] .topbar,
+  .experience[data-first-view] .controls,
+  .experience[data-first-view] .scroll-hint { animation: none; }
+}
+
+@keyframes entrance-fade-dim {
+  from { opacity: 0; }
+  to { opacity: .38; }
+}
+.experience[data-first-view]:not([data-entrance-done]) .layer-panel {
+  animation: entrance-fade-dim 1.4s ease 5.4s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experience[data-first-view] .layer-panel { animation: none; }
+}
+
+/* Sound toggle: three thin bars that rest flat when muted and breathe when on. */
+.sound-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sound-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 9px;
+}
+.sound-bars i {
+  width: 2px;
+  height: 2px;
+  background: currentColor;
+  transition: height .3s ease;
+}
+.sound-toggle[aria-pressed="true"] .sound-bars i {
+  animation: sound-bar 1.6s ease-in-out infinite;
+}
+.sound-toggle[aria-pressed="true"] .sound-bars i:nth-child(2) { animation-delay: .25s; }
+.sound-toggle[aria-pressed="true"] .sound-bars i:nth-child(3) { animation-delay: .5s; }
+@keyframes sound-bar {
+  0%, 100% { height: 3px; }
+  50% { height: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-toggle[aria-pressed="true"] .sound-bars i { animation: none; height: 7px; }
 }

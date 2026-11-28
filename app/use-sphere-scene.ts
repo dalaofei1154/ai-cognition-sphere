@@ -19,6 +19,8 @@ import {
   CORE_RIM_FRAGMENT_SHADER,
   CORE_RIM_VERTEX_SHADER,
   DEPTH_CAMERA_DISTANCES,
+  ENTRANCE_IGNITION_SECONDS,
+  ENTRANCE_SECONDS,
   DEPTH_GESTURE_RANGE,
   DEPTH_GESTURE_RESET_MS,
   DEPTH_MAX,
@@ -32,6 +34,7 @@ import {
   activeLayerForDepth,
   cameraDistanceForDepth,
   clampDepth,
+  layerIgnitionAt,
 } from "./sphere-visuals";
 
 type NodeDatum = Concept & {
@@ -71,6 +74,7 @@ type SphereSceneBindings = {
   overviewResetPendingRef: ValueRef<boolean>;
   isTouringRef: ValueRef<boolean>;
   tourStartedAtRef: ValueRef<number>;
+  entranceReplayRef: ValueRef<number>;
   setWebglFailed: (value: boolean) => void;
   setShowScrollHint: (value: boolean) => void;
   setActiveLayer: (value: number) => void;
@@ -95,6 +99,7 @@ export function useSphereScene({
   overviewResetPendingRef,
   isTouringRef,
   tourStartedAtRef,
+  entranceReplayRef,
   setWebglFailed,
   setShowScrollHint,
   setActiveLayer,
@@ -108,7 +113,18 @@ export function useSphereScene({
     void Promise.all([
       import("three"),
       import("three/addons/controls/OrbitControls.js"),
-    ]).then(([THREE, { OrbitControls }]) => {
+      import("three/addons/postprocessing/EffectComposer.js"),
+      import("three/addons/postprocessing/RenderPass.js"),
+      import("three/addons/postprocessing/UnrealBloomPass.js"),
+      import("three/addons/postprocessing/OutputPass.js"),
+    ]).then(([
+      THREE,
+      { OrbitControls },
+      { EffectComposer },
+      { RenderPass },
+      { UnrealBloomPass },
+      { OutputPass },
+    ]) => {
       if (disposed) return;
       const mount = mountRef.current;
       const labelRoot = labelsRef.current;
@@ -142,6 +158,27 @@ export function useSphereScene({
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       mount.appendChild(renderer.domElement);
+
+      // Bloom: only the brightest pixels (the core rim, a selected star, the
+      // entrance ignition) spill light. Rendered at half size to stay cheap.
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(mount.clientWidth / 2, mount.clientHeight / 2),
+        0.62,
+        0.55,
+        0.58,
+      );
+      // The stock pass writes opaque alpha and would hide the CSS sky behind the
+      // canvas. Add colour, keep the scene's own alpha.
+      bloomPass.blendMaterial.blending = THREE.CustomBlending;
+      bloomPass.blendMaterial.blendEquation = THREE.AddEquation;
+      bloomPass.blendMaterial.blendSrc = THREE.OneFactor;
+      bloomPass.blendMaterial.blendDst = THREE.OneFactor;
+      bloomPass.blendMaterial.blendSrcAlpha = THREE.ZeroFactor;
+      bloomPass.blendMaterial.blendDstAlpha = THREE.OneFactor;
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
@@ -849,6 +886,29 @@ export function useSphereScene({
       let shellPulseStart = Number.NEGATIVE_INFINITY;
       let previousGraphSelection: string | null | undefined;
       let previousFrameAt = performance.now();
+      // Entrance: only the dark core at first, then the eight layers light from the
+      // inside out while the camera drifts in. Skipped for reduced motion and for
+      // deep links that open on a concept or a depth.
+      let entranceStart = performance.now();
+      let entranceSkipped = reduceMotion
+        || Boolean(selectedKeyRef.current)
+        || depthTargetRef.current !== 0
+        || isTouringRef.current;
+      let entranceFinished = false;
+      const experienceRoot = mount.closest(".experience");
+      const skipEntrance = () => {
+        entranceSkipped = true;
+      };
+      // Audio cannot start on its own, so enabling sound replays the opening with
+      // the music that belongs to it.
+      let replaySeen = entranceReplayRef.current;
+      renderer.domElement.addEventListener("pointerdown", skipEntrance);
+      renderer.domElement.addEventListener("wheel", skipEntrance, { passive: true });
+      const layerReveal = (layerId: number, seconds: number) => {
+        if (entranceSkipped) return 1;
+        const start = layerIgnitionAt(layerId);
+        return THREE.MathUtils.smoothstep(seconds, start, start + ENTRANCE_IGNITION_SECONDS);
+      };
       let activeTourLabelKeys = new Set<string>();
       let tourLabelSelectionEpoch = -1;
       let tourLabelFocusSignature = "";
@@ -860,6 +920,21 @@ export function useSphereScene({
         previousFrameAt = now;
         const time = now * 0.001;
         const motionTime = reduceMotion ? 0 : time;
+        if (entranceReplayRef.current !== replaySeen) {
+          replaySeen = entranceReplayRef.current;
+          entranceStart = now;
+          entranceSkipped = false;
+          entranceFinished = false;
+          experienceRoot?.removeAttribute("data-entrance-done");
+        }
+        const entranceSeconds = entranceSkipped
+          ? ENTRANCE_SECONDS
+          : (now - entranceStart) / 1000;
+        const entranceProgress = Math.min(1, entranceSeconds / ENTRANCE_SECONDS);
+        if (!entranceFinished && entranceProgress >= 1) {
+          entranceFinished = true;
+          experienceRoot?.setAttribute("data-entrance-done", "");
+        }
         const selectedNodeKey = selectedKeyRef.current;
         const currentViewMode = viewModeRef.current;
         const touring = isTouringRef.current && !selectedNodeKey;
@@ -992,10 +1067,12 @@ export function useSphereScene({
               ? cameraDistanceForDepth(depthProgress)
               : null);
           if (controlledDistance !== null) {
-            const cameraEase = 1 - Math.exp(-2.75 * frameDelta);
+            const approach = 1 - Math.pow(1 - entranceProgress, 3);
+            const entranceDistance = controlledDistance * (1 + 0.62 * (1 - approach));
+            const cameraEase = 1 - Math.exp(-(entranceFinished ? 2.75 : 1.6) * frameDelta);
             camera.position.setLength(
               camera.position.length()
-              + (controlledDistance - camera.position.length()) * cameraEase,
+              + (entranceDistance - camera.position.length()) * cameraEase,
             );
           }
           if (
@@ -1101,9 +1178,13 @@ export function useSphereScene({
                     + pulseBoost,
                 );
           }
+          const shellReveal = layerReveal(index + 1, entranceSeconds);
+          material.opacity *= shellReveal;
+          // A brief brightening as each ring arrives gives the reveal its sweep.
+          const ringFlash = entranceFinished ? 0 : Math.sin(shellReveal * Math.PI) * 0.5;
           ringMaterials[index].opacity = Math.min(
-            0.34,
-            (index === 7 ? 0.2 : 0.11) + material.opacity * 4,
+            0.34 + ringFlash,
+            ((index === 7 ? 0.2 : 0.11) + material.opacity * 4) * shellReveal + ringFlash,
           );
           shell.scale.setScalar(
             !reduceMotion && structureDepthActive && shellPulseLayer === index + 1
@@ -1114,7 +1195,7 @@ export function useSphereScene({
         const edgeMaterial = edges.material as InstanceType<typeof THREE.ShaderMaterial>;
         edgeMaterial.uniforms.uOpacity.value = 0.105 * (
           1 - THREE.MathUtils.smoothstep(sceneDepth, 0.08, 0.68)
-        );
+        ) * THREE.MathUtils.smoothstep(entranceSeconds, 4.4, 6);
         edges.visible = currentViewMode === "structure"
           && selectedLayer === 0
           && sceneDepth < 0.7
@@ -1281,7 +1362,10 @@ export function useSphereScene({
           nodeMaterial.uniforms.uColor.value.lerp(colorTarget, colorEase);
           haloMaterial.color.lerp(colorTarget, colorEase);
           flareMaterial.color.lerp(colorTarget, colorEase);
-          nodeMaterial.uniforms.uOpacity.value = stellarOpacity;
+          const nodeReveal = layerReveal(node.layer.id, entranceSeconds);
+          const ignition = entranceFinished ? 0 : Math.sin(nodeReveal * Math.PI);
+          nodeMaterial.uniforms.uOpacity.value = stellarOpacity * nodeReveal;
+          haloMaterial.opacity = haloMaterial.opacity * nodeReveal + ignition * 0.42;
           nodeMaterial.uniforms.uActivity.value = stellarActivity;
           nodeMaterial.uniforms.uFocus.value = isSelected
             ? 1
@@ -1469,7 +1553,8 @@ export function useSphereScene({
                 node,
                 x,
                 y,
-                opacity: isSelected || isHovered ? 1 : frontFacing ? 0.88 : 0.32,
+                opacity: (isSelected || isHovered ? 1 : frontFacing ? 0.88 : 0.32)
+                  * THREE.MathUtils.smoothstep(layerReveal(node.layer.id, entranceSeconds), 0.55, 1),
                 priority: (isSelected ? 4000 : 0)
                   + (isHovered ? 3000 : 0)
                   + (isConnected ? 1000 : 0)
@@ -1683,7 +1768,10 @@ export function useSphereScene({
         }
 
         starField.rotation.y = touring ? tourSeconds * 0.0045 : time * 0.002;
-        renderer.render(scene, camera);
+        (starField.material as InstanceType<typeof THREE.PointsMaterial>).opacity =
+          0.52 * THREE.MathUtils.smoothstep(entranceSeconds, 0.2, 3.2);
+        bloomPass.strength = entranceFinished ? 0.62 : 0.62 + 0.5 * Math.sin(entranceProgress * Math.PI);
+        composer.render(frameDelta);
       };
       animate();
 
@@ -1693,6 +1781,8 @@ export function useSphereScene({
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
         renderer.setSize(width, height);
+        composer.setSize(width, height);
+        bloomPass.resolution.set(width / 2, height / 2);
       };
       window.addEventListener("resize", resize);
       cleanup = () => {
@@ -1703,12 +1793,16 @@ export function useSphereScene({
         renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
         renderer.domElement.removeEventListener("pointerup", onPointerUp);
         renderer.domElement.removeEventListener("wheel", onWheel, true);
+        renderer.domElement.removeEventListener("pointerdown", skipEntrance);
+        renderer.domElement.removeEventListener("wheel", skipEntrance);
         controls.dispose();
         nodeCoronaTexture.dispose();
         coreCoronaTexture.dispose();
         flareTexture.dispose();
         ringGeometries.forEach((geometry) => geometry.dispose());
         ringMaterials.forEach((ringMaterial) => ringMaterial.dispose());
+        bloomPass.dispose();
+        composer.dispose();
         renderer.dispose();
         if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
         labelRoot.innerHTML = "";

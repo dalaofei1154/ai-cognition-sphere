@@ -12,10 +12,14 @@ import {
   type Lang,
   type ViewMode,
 } from "./cognition-model";
+import BranchLegend from "./branch-legend";
 import ConceptEvidence from "./concept-evidence";
 import { CONCEPT_NOTES } from "./concept-notes";
 import ConceptSearch from "./concept-search";
+import ModelNotePanel from "./model-note-panel";
 import { clampDepth } from "./sphere-visuals";
+import SoundToggle from "./sound-toggle";
+import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
 
@@ -51,6 +55,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const overviewResetPendingRef = useRef(false);
   const isTouringRef = useRef(false);
   const tourStartedAtRef = useRef(0);
+  const entranceReplayRef = useRef(0);
   const tourTriggerRef = useRef<HTMLButtonElement>(null);
   const tourExitRef = useRef<HTMLButtonElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
@@ -282,6 +287,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     overviewResetPendingRef,
     isTouringRef,
     tourStartedAtRef,
+    entranceReplayRef,
     setWebglFailed,
     setShowScrollHint,
     setActiveLayer,
@@ -291,6 +297,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   });
 
   const selectedLayer = activeLayer ? LAYERS[activeLayer - 1] : null;
+  const { soundOn, toggleSound } = useCosmicScore({
+    activeLayer,
+    selectedKey,
+    atOverview: !selectedKey && activeLayer === 0 && !isTouring && !webglFailed,
+    entranceReplayRef,
+  });
+
   const copy = {
     zh: {
       count: "概念节点",
@@ -516,6 +529,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           >
             {copy.modelNote}
           </button>
+          <SoundToggle language={language} on={soundOn} onToggle={toggleSound} />
           <div className="language-switch" aria-label="Language">
             <button
               className={language === "zh" ? "active" : ""}
@@ -544,16 +558,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       )}
 
       {showModelNote && (
-        <aside className="model-note-panel">
-          <div className="model-note-head">
-            <span>{copy.modelNote}</span>
-            <button onClick={() => setShowModelNote(false)} aria-label={copy.closeModelNote}>×</button>
-          </div>
-          <h2>{copy.modelNoteTitle}</h2>
-          <p>{copy.modelNoteA}</p>
-          <p>{copy.modelNoteB}</p>
-          <p>{copy.modelNoteC}</p>
-        </aside>
+        <ModelNotePanel
+          heading={copy.modelNote}
+          closeLabel={copy.closeModelNote}
+          title={copy.modelNoteTitle}
+          paragraphs={[copy.modelNoteA, copy.modelNoteB, copy.modelNoteC]}
+          onClose={() => setShowModelNote(false)}
+        />
       )}
 
       <section className={activeLayer > 0 || selectedKey ? "intro compact" : "intro"}>
@@ -743,14 +754,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </p>
       </section>
 
-      <nav className="branches" aria-label="Exploration branches">
-        {copy.branches.map((branch, index) => (
-          <span key={branch}>
-            <i style={{ background: LAYERS[index].color }} />
-            {branch}
-          </span>
-        ))}
-      </nav>
+      <BranchLegend branches={copy.branches} />
 
       <div className="controls">
         <button onClick={() => setAutoRotate((value) => {
