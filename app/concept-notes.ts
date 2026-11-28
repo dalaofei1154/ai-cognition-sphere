@@ -4,6 +4,7 @@ import type { ConceptSourceKey } from "./concept-sources";
 export type ConceptNoteStatus = "established" | "authorial" | "boundary";
 
 export type ConceptNote = {
+  plain: Copy;
   definition: Copy;
   why: Copy;
   utility: Copy;
@@ -17,6 +18,7 @@ export type ConceptNote = {
 
 type BilingualText = readonly [zh: string, en: string];
 type ConceptNoteInput = {
+  plain?: BilingualText;
   definition: BilingualText;
   why: BilingualText;
   utility: BilingualText;
@@ -25,12 +27,16 @@ type ConceptNoteInput = {
   deeper: string[];
   sources: ConceptSourceKey[];
   status?: ConceptNoteStatus;
+  reviewedAt?: string;
 };
 
 const copy = ([zh, en]: BilingualText): Copy => ({ zh, en });
 
 function note(input: ConceptNoteInput): ConceptNote {
   return {
+    // `plain` is the beginner-facing line; `definition` stays precise for readers
+    // who want it. Concepts without a plain line fall back to the definition.
+    plain: input.plain ? copy(input.plain) : copy(input.definition),
     definition: copy(input.definition),
     why: copy(input.why),
     utility: copy(input.utility),
@@ -38,13 +44,14 @@ function note(input: ConceptNoteInput): ConceptNote {
     aliases: input.aliases,
     deeper: input.deeper,
     sources: input.sources,
-    reviewedAt: "2026-08-06",
+    reviewedAt: input.reviewedAt ?? "2026-08-06",
     status: input.status ?? "established",
   };
 }
 
 const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   "1:AI": note({
+    plain: ["让机器去做原本需要人脑的事：看、听、判断、写、动手。它是这张地图的入口。", "Getting machines to do things that used to need a human mind: seeing, hearing, judging, writing, acting. This is the map's front door."],
     definition: ["由计算系统实现感知、学习、推理、生成或行动等通常需要智能的任务的研究与技术领域。", "The field of building computational systems that perform tasks involving perception, learning, reasoning, generation, or action."],
     why: ["AI 是这张地图的总入口：人先看到能力，再逐层追问能力由什么条件构成。", "AI is the map's broad entry point: people encounter capability first, then ask what conditions make it possible."],
     utility: ["它为模型、产品与自动化系统提供共同名称，也帮助我们区分具体能力与关于智能的更大主张。", "It gives models, products, and automated systems a shared category while separating concrete capabilities from broader claims about intelligence."],
@@ -55,6 +62,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "1:CHATBOT": note({
+    plain: ["一个聊天框。它是大多数人第一次碰到 AI 的地方，但聊天框只是外壳，背后换个模型，能力就完全不同。", "A chat box. It is where most people first meet AI, but the box is just packaging: swap the model behind it and the ability changes completely."],
     definition: ["通过文字或语音对话接收请求并生成回应的交互式软件系统。", "An interactive software system that receives requests and returns responses through text or speech."],
     why: ["对话是多数人接触生成式 AI 的第一界面，但界面形态并不等同于背后的模型能力。", "Conversation is many people's first interface to generative AI, but the interface is not the same as the model behind it."],
     utility: ["它把问答、客服、创作和任务协助放入低门槛的自然语言交互中。", "It places question answering, support, creation, and task assistance behind a low-friction natural-language interface."],
@@ -64,6 +72,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "nistGenAi"],
   }),
   "1:PROMPT": note({
+    plain: ["你对它说的话。模型不知道你今天想干什么，提示词就是把你的意图交给它的唯一通道。", "What you type. The model has no idea what you want today, and your prompt is the only channel for telling it."],
     definition: ["提供给生成模型的指令、问题、示例或上下文，用来条件化本次输出。", "An instruction, question, example, or context supplied to a generative model to condition its current output."],
     why: ["模型不会自动知道用户此刻的目标；提示把意图转化为推理时可以使用的输入。", "A model does not automatically know the user's present goal; a prompt turns intent into input available at inference time."],
     utility: ["它用于指定任务、格式、语气、约束和参考材料，并可通过示例改变输出方式。", "It specifies tasks, formats, tone, constraints, and references, and examples can alter how the model responds."],
@@ -73,6 +82,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "contextEngineering"],
   }),
   "1:LLM": note({
+    plain: ["读过海量文字的接龙高手：根据前面的话，一个词一个词地猜下一个词。所以它说得流畅，不等于说得对。", "A next-word guesser that has read an enormous amount of text. It continues your sentence one word at a time, which is why fluent does not mean correct."],
     definition: ["一种从大规模文本中学习统计规律，并依据上下文预测与生成语言序列的模型。", "A model that learns statistical regularities from large text collections and predicts or generates language sequences from context."],
     why: ["它集中呈现了人最先感受到的对话、写作与问答能力，因此位于能力表象层。", "It concentrates the conversational, writing, and question-answering abilities people encounter first, so it appears at the surface layer."],
     utility: ["用于生成、改写、总结、问答和代码协助，也可以成为更复杂 AI 系统的语言核心。", "It supports generation, rewriting, summarization, question answering, and coding, and can serve as the language core of larger AI systems."],
@@ -82,15 +92,18 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "transformer"],
   }),
   "1:IMAGE GENERATION": note({
+    plain: ["用一句话换一张图。现在主要有两条技术路线，画出来的东西好看，但细节往往经不起细看。", "Turn a sentence into a picture. Two main technical routes exist today, and the results look good until you examine the details."],
     definition: ["根据文字、图像或其他条件合成新图像的生成建模任务。", "A generative modeling task that synthesizes new images from text, images, or other conditions."],
     why: ["它把模型的生成能力从语言扩展到视觉，是用户能直接观察到的另一类能力表象。", "It extends generation from language into vision, making another model capability directly visible to users."],
     utility: ["用于概念设计、插画、广告素材、图像编辑和视觉原型。", "It supports concept design, illustration, advertising assets, image editing, and visual prototyping."],
-    inquiry: ["模型如何从随机噪声或潜在表示中形成与条件一致的图像？", "How does a model form an image consistent with its conditions from noise or a latent representation?"],
+    inquiry: ["逐步去噪与逐块自回归生成这两条路径，各自如何形成与条件一致的图像，又分别在哪里失效？", "Step-by-step denoising and patch-by-patch autoregressive generation both produce images that match their conditions. How does each one work, and where does each break down?"],
     aliases: { zh: ["图像生成", "AI 绘图", "文生图"], en: ["image synthesis", "AI image generation", "text to image"] },
     deeper: ["1:DIFFUSION", "1:TEXT-TO-IMAGE", "1:AIGC"],
     sources: ["diffusion"],
+    reviewedAt: "2026-11-28",
   }),
   "1:AI CODING": note({
+    plain: ["让 AI 写代码。代码的好处是能直接跑起来验证对不对，所以这是它最早形成完整工作流的领域之一。", "Having AI write code. Code can be run to check whether it works, which is why this was one of the first places a full workflow took shape."],
     definition: ["使用生成模型理解、生成、修改、解释或验证程序代码的实践。", "The practice of using generative models to understand, create, modify, explain, or verify program code."],
     why: ["代码具有明确语法并能被执行验证，因此成为生成模型最早形成完整工作闭环的场景之一。", "Code has explicit syntax and can be executed for feedback, making it an early domain for end-to-end generative-model workflows."],
     utility: ["它可辅助实现功能、修复错误、编写测试、理解代码库和自动化开发步骤。", "It assists with implementation, debugging, tests, codebase understanding, and development automation."],
@@ -100,6 +113,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["codex"],
   }),
   "1:AGI": note({
+    plain: ["机器能不能在几乎所有事情上都赶上人。这个词常被用来概括 AI 的远期方向，但怎么算达到，至今没有共识。", "Whether a machine could match humans at nearly everything. The phrase gets used for AI's long-term direction, but nobody agrees on what would count as arriving."],
     definition: ["关于机器能否在广泛任务上达到或超过人类一般能力的研究目标与尚未统一的概念。", "A research goal and unsettled concept concerning machines that match or exceed general human capability across a broad range of tasks."],
     why: ["它经常被用来概括 AI 的远期方向，但能力广度、自主程度和判断标准仍有争议。", "It often names AI's long-term direction, while breadth, autonomy, and evaluation criteria remain disputed."],
     utility: ["作为讨论框架，它迫使研究者明确所谓通用性、性能层级、风险与部署条件。", "As a framing device, it forces explicit definitions of generality, performance levels, risks, and deployment conditions."],
@@ -110,6 +124,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "1:MULTIMODAL": note({
+    plain: ["能同时处理文字、图、声音和视频的模型。它不是把几个模型拼起来，而是把不同信号放进同一套表示里。", "A model that handles text, images, sound and video together. Not several models bolted together, but different signals mapped into one shared representation."],
     definition: ["能够共同处理或生成文字、图像、音频、视频等多种信息形式的模型能力。", "A model capability that jointly processes or generates multiple forms of information such as text, images, audio, and video."],
     why: ["现实信息并不只以文字存在；跨模态能力要求模型把不同信号映射到可协同使用的表示。", "Real information is not purely textual; multimodality requires different signals to be mapped into representations that can work together."],
     utility: ["它支持看图问答、语音交互、视频理解、视觉操作和跨媒体创作。", "It enables visual question answering, voice interaction, video understanding, visual action, and cross-media creation."],
@@ -119,6 +134,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt4"],
   }),
   "1:DIFFUSION": note({
+    plain: ["从一团噪点开始，一步步擦掉杂讯，直到图像显形。很多图像生成器就是这么工作的。", "Start with a cloud of static and clean it up step by step until a picture emerges. Many image generators work this way."],
     definition: ["一类学习逐步逆转加噪过程，从随机噪声生成数据样本的生成模型。", "A class of generative models that learns to reverse a gradual noising process and produce data samples from random noise."],
     why: ["它解释了许多图像生成系统如何从无结构噪声逐步形成有结构的视觉结果。", "It explains how many image generators progressively turn unstructured noise into structured visual results."],
     utility: ["它支撑高质量图像合成，并可用于编辑、补全、超分辨率和条件生成。", "It supports high-quality image synthesis as well as editing, inpainting, super-resolution, and conditional generation."],
@@ -128,17 +144,20 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["diffusion"],
   }),
   "1:VIBE CODING": note({
-    definition: ["一种以自然语言描述意图、频繁运行结果，并让 AI 承担大量具体编码的开发方式。", "An emerging development style in which a person states intent in natural language, runs results frequently, and delegates much of the coding to AI."],
+    plain: ["用大白话指挥 AI 写程序，自己不逐行看代码，跑一下不对就再说一遍。快，但出了问题你未必找得到在哪。", "Telling AI what you want in plain words, not reading the code line by line, and re-describing it when the result is wrong. Fast, but when something breaks you may not know where."],
+    definition: ["一种以自然语言描述意图、频繁运行结果，并让 AI 承担大量具体编码的开发方式。", "A development style, named word of the year by Collins in 2025, in which a person states intent in natural language, runs results frequently, and delegates much of the coding to AI."],
     why: ["它描述的是人与代码之间的新交互方式，而不是一种独立模型或正式工程方法。", "It describes a new way of interacting with code, not a distinct model or a settled engineering methodology."],
     utility: ["它能降低原型门槛并加快探索，但仍需要测试、版本控制和对失败后果的判断。", "It can lower the barrier to prototyping and speed exploration, while still requiring tests, version control, and judgment about failures."],
     inquiry: ["当开发者不再逐行理解代码时，速度提升会在哪个复杂度点转化为维护风险？", "When developers no longer understand code line by line, at what complexity does speed become a maintenance risk?"],
     aliases: { zh: ["氛围编程", "自然语言编程"], en: ["vibe coding", "prompt-driven coding"] },
     deeper: ["1:AI CODING"],
     sources: ["codex", "nistAiRmf"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
 
   "2:AUTOMATION": note({
+    plain: ["让流程自己跑完，不用人盯着。省下的是人的时间，换来的是出错时没人在场。", "Letting a process run to completion unattended. You save human time and accept that nobody is watching when it goes wrong."],
     definition: ["让预先规定或可判断的任务在较少人工介入下重复执行的系统安排。", "A system arrangement that repeatedly performs specified or decidable tasks with reduced human intervention."],
     why: ["单次模型输出只有被接入触发器、步骤和异常处理，才会成为可持续运行的能力。", "A single model output becomes an operating capability only when connected to triggers, steps, and exception handling."],
     utility: ["它可减少重复操作、统一流程并提高处理速度，让人集中处理例外和判断。", "It reduces repetitive work, standardizes processes, and increases throughput so people can focus on exceptions and judgment."],
@@ -148,6 +167,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["effectiveAgents", "nistAiRmf"],
   }),
   "2:RAG": note({
+    plain: ["先查资料再回答，像开卷考试：回答前先从文档里翻出相关段落，再照着写。", "Look it up, then answer. Like an open-book exam: find the relevant passages first, then write from them."],
     definition: ["在生成回答前检索外部资料，并把相关内容作为上下文提供给模型的方法。", "A method that retrieves external material before generation and provides relevant content to the model as context."],
     why: ["模型参数中的知识有限且可能过时；检索把可更新、可追溯的信息带入当前回答。", "Knowledge in model parameters is limited and may be stale; retrieval brings updateable, traceable information into the current response."],
     utility: ["它用于企业知识问答、文档助手和有依据的生成，并能降低部分事实性错误。", "It supports enterprise search, document assistants, and evidence-grounded generation, reducing some factual errors."],
@@ -157,6 +177,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["rag"],
   }),
   "2:AGENT": note({
+    plain: ["会自己动手的 AI：给它一个目标，它自己决定下一步做什么、调用什么工具，做完再看结果对不对。", "An AI that takes action. Give it a goal and it decides the next step, calls the tools it needs, and checks the result."],
     definition: ["一种围绕目标自主选择步骤、调用工具，并根据执行结果继续行动的系统组织方式。", "A way to organize a system around goals, self-directed step selection, tool use, and continued action based on results."],
     why: ["复杂任务无法由一次回答完成，需要保存状态、拆解步骤，并根据真实结果调整后续行动。", "Complex tasks exceed a single response: the system must retain state, break work into steps, and adapt to real outcomes."],
     utility: ["可以组织研究、编码、数据处理和业务操作，让 AI 从回答问题走向执行过程。", "It can organize research, coding, data work, and operations, moving AI from answering questions toward carrying out processes."],
@@ -167,6 +188,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "2:MCP": note({
+    plain: ["给 AI 接外部工具和数据的统一插头。有了它，一个工具能被多个客户端复用，不用为每个产品重写一遍。", "A standard plug for connecting AI to outside tools and data. One tool can then serve many clients instead of being rewritten for each product."],
     definition: ["一种用统一协议让 AI 应用连接外部资源、提示和工具的开放标准。", "An open standard that lets AI applications connect to external resources, prompts, and tools through a common protocol."],
     why: ["模型需要接触应用之外的数据和动作；标准接口减少每个系统都重新编写集成的成本。", "Models need data and actions outside the application; a standard interface reduces bespoke integration work."],
     utility: ["它使工具与数据源能够被多个兼容客户端复用，并明确主机、客户端和服务器的边界。", "It allows tools and data sources to be reused across compatible clients and defines host, client, and server boundaries."],
@@ -176,6 +198,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["mcp"],
   }),
   "2:TEMPERATURE": note({
+    plain: ["一个旋钮，控制它回答得有多保守。调低更稳定可复现，调高更随机，适合要点子的时候。", "A dial for how adventurous the answers are. Low is steady and repeatable; high is more random, which suits brainstorming."],
     definition: ["推理时调节候选输出概率分布平坦程度的采样参数。", "An inference-time sampling parameter that adjusts how flat or concentrated the distribution over candidate outputs is."],
     why: ["同一模型可产生不同结果；采样策略决定更偏向高概率答案还是允许更多变化。", "The same model can produce different results; sampling determines whether it favors likely outputs or permits more variation."],
     utility: ["较低温度通常用于稳定、受约束任务，较高温度可增加创意探索，但不等于提升知识或推理能力。", "Lower temperature often supports stable constrained tasks; higher temperature may increase variation but does not add knowledge or reasoning ability."],
@@ -185,6 +208,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3"],
   }),
   "2:CONTEXT ENGINEERING": note({
+    plain: ["决定这一次该把哪些信息放进它的视野。塞得太多会稀释重点，塞得太少它就缺依据。", "Deciding what information to put in front of it this time. Too much dilutes the point; too little leaves it without grounds."],
     definition: ["在每次推理前选择、组织并维护模型可见信息的系统化设计工作。", "The systematic work of selecting, organizing, and maintaining the information visible to a model at each inference step."],
     why: ["提示只是上下文的一部分；长期任务还涉及工具说明、检索结果、历史、记忆和有限窗口。", "A prompt is only part of context; long tasks also involve tool descriptions, retrieval, history, memory, and a finite window."],
     utility: ["它帮助系统在有限 token 预算内保留高信号信息，减少遗忘、干扰和错误调用。", "It helps systems preserve high-signal information within a finite token budget and reduce forgetting, distraction, and incorrect tool use."],
@@ -195,6 +219,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "2:API": note({
+    plain: ["让程序而不是人去调用模型。这是把一次聊天变成一个产品的第一步。", "Letting a program call the model instead of a person. This is the first step from a chat into a product."],
     definition: ["软件组件之间按照约定格式请求数据或能力的程序接口。", "A programmatic interface through which software components request data or capabilities in an agreed format."],
     why: ["模型只有通过稳定接口接入产品、数据和其他服务，才能超出单独演示环境。", "A model moves beyond a standalone demo only when stable interfaces connect it to products, data, and services."],
     utility: ["它让应用发送模型请求、组合服务、管理鉴权，并把 AI 能力嵌入现有系统。", "It lets applications send model requests, compose services, manage authentication, and embed AI capabilities into existing systems."],
@@ -204,6 +229,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["mcp", "nistAiRmf"],
   }),
   "2:WORKFLOW": note({
+    plain: ["把固定步骤写死：先做这个，再做那个。路径由你定好，模型只负责其中某几步。", "Pinning the steps down in advance: do this, then that. You fix the path and the model handles certain steps inside it."],
     definition: ["按照确定顺序与条件连接任务、数据和责任的可重复过程。", "A repeatable process that connects tasks, data, and responsibilities through defined order and conditions."],
     why: ["可用系统不仅要产生答案，还要知道答案之前和之后分别发生什么。", "A usable system must know not only how to produce an answer but what happens before and after it."],
     utility: ["工作流将模型调用、规则、工具、人工审核和异常处理组合成可观察的业务过程。", "Workflows combine model calls, rules, tools, human review, and exception handling into an observable process."],
@@ -213,6 +239,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["effectiveAgents"],
   }),
   "2:HUMAN IN LOOP": note({
+    plain: ["关键一步留给人点头。它不是不信任模型，而是承认某些后果不该由概率来决定。", "Leaving the critical step for a person to approve. Not distrust of the model, but an admission that some consequences should not rest on a probability."],
     definition: ["在 AI 系统的输入、判断、批准或纠错环节中保留明确人工参与的设计。", "A design that retains explicit human participation in an AI system's input, judgment, approval, or correction."],
     why: ["模型会遇到不确定与高后果情形，完全自动化不能自动消除责任和风险。", "Models face uncertainty and high-consequence cases; full automation does not remove responsibility or risk."],
     utility: ["它可用于审批关键行动、处理例外、提供反馈和在异常时接管系统。", "It supports approval of critical actions, exception handling, feedback, and human takeover during anomalies."],
@@ -223,6 +250,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "3:TRANSFORMER": note({
+    plain: ["目前几乎所有大模型的骨架。它的本事是读一句话时，能同时判断哪些词和哪些词有关系。", "The skeleton underneath almost every large model. Its trick is weighing how every word in a sentence relates to every other word at once."],
     definition: ["一类通过注意力机制在序列不同位置之间建立联系的神经网络架构。", "A neural-network architecture that uses attention to connect information across positions in a sequence."],
     why: ["许多大语言模型的能力建立在这种结构上；向内看，表层输出需要由模型机制解释。", "Many language-model capabilities are built on this structure; moving inward, surface outputs require an account of model mechanisms."],
     utility: ["它能并行处理上下文并学习远距离关联，支撑文本、图像、语音和多模态模型。", "It processes context in parallel and learns long-range relationships across text, image, speech, and multimodal models."],
@@ -232,16 +260,19 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["transformer"],
   }),
   "3:REASONING MODEL": note({
-    definition: ["通过训练与推理时计算强化多步问题求解表现的一类语言模型。", "A class of language models whose training and inference-time computation emphasize multi-step problem solving."],
+    plain: ["让它在回答前先想一会儿，多花算力换正确率。想得久不等于想得对，有时只是错得更有说服力。", "Letting it think before answering, trading compute for accuracy. Longer thinking is not better thinking; sometimes it just produces a more convincing error."],
+    definition: ["通过在回答前投入额外推理计算来提升多步求解表现的模型能力；当前多数旗舰模型把它作为可调档位，而不是独立的模型类别。", "A capability that spends extra computation before answering to improve multi-step problem solving. Most flagship models now expose it as an adjustable setting rather than a separate class of model."],
     why: ["普通语言生成和复杂求解并非同一要求；增加推理过程可以提升部分数学、代码和科学任务表现。", "Ordinary language generation and complex problem solving are different demands; more inference work can improve some math, coding, and science tasks."],
     utility: ["它适合需要分解、检查与修正的复杂任务，但仍需外部评测确认结果而非相信过程表象。", "It suits complex tasks requiring decomposition, checking, and revision, but external evaluation must verify results rather than trust the appearance of reasoning."],
     inquiry: ["更长的计算过程何时带来真实能力，何时只产生更有说服力的错误？", "When does longer computation create real capability, and when does it only produce more convincing errors?"],
     aliases: { zh: ["推理模型", "深度推理模型"], en: ["reasoning model", "reasoning LLM"] },
     deeper: ["4:EVALUATION", "1:LLM"],
     sources: ["reasoningModels"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
   "3:WORLD MODEL": note({
+    plain: ["系统内部对世界怎么运作的那套预判：我这样做，接下来会发生什么。没有它，就只能一步步试。", "A system's internal sense of how the world works: if I do this, what happens next. Without one, all it can do is try and see."],
     definition: ["学习环境状态及其随行动变化规律，使系统能够在内部预测未来的模型。", "A model that learns environmental state and how it changes with action, enabling internal prediction of possible futures."],
     why: ["要从识别模式走向规划行动，系统需要表示环境动态，而不只是当前输入。", "Moving from pattern recognition to planning requires a representation of environmental dynamics, not only the present input."],
     utility: ["它可用于模拟、机器人控制和规划，让系统在真正行动前比较可能后果。", "It supports simulation, robotics, control, and planning by letting a system compare possible consequences before acting."],
@@ -252,6 +283,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "3:LATENT SPACE": note({
+    plain: ["模型内部压缩出来的那层表示。人看不懂它的坐标，但在这层上做改动，输出会跟着系统性地变。", "A compressed internal representation. Its coordinates mean nothing to us, yet changing things there changes the output in systematic ways."],
     definition: ["模型把可观察数据编码为较紧凑内部变量后形成的表示空间。", "A representation space formed when a model encodes observable data into more compact internal variables."],
     why: ["高维原始数据难以直接组织；潜在变量尝试保留生成或区分所需的结构。", "Raw high-dimensional data is hard to organize directly; latent variables aim to preserve structure needed for generation or discrimination."],
     utility: ["它支持压缩、插值、聚类和可控生成，也帮助分析模型如何组织相似性。", "It supports compression, interpolation, clustering, and controlled generation, and helps analyze how a model organizes similarity."],
@@ -261,6 +293,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["vae"],
   }),
   "3:LoRA": note({
+    plain: ["只训练外挂的一小部分参数，不动原模型。省钱省显存，还能随时换下来。", "Train a small add-on set of parameters and leave the base model untouched. Cheap, light on memory, and removable at will."],
     definition: ["冻结原模型大部分参数，仅学习插入权重变化的低秩分解的参数高效微调方法。", "A parameter-efficient fine-tuning method that freezes most base weights and learns low-rank decompositions of weight updates."],
     why: ["完整微调大型模型成本很高，而许多任务只需要较小的可学习改变量。", "Full fine-tuning of a large model is expensive, while many adaptations need only a small set of learned changes."],
     utility: ["它降低定制模型的显存、存储和训练成本，并便于保存多个轻量适配器。", "It reduces memory, storage, and training costs for customization and makes multiple lightweight adapters practical."],
@@ -270,6 +303,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["lora"],
   }),
   "3:QUANTIZATION": note({
+    plain: ["把模型里的数字精度降低，省内存、跑得快。省得太狠，它就会开始出错。", "Lowering the numerical precision inside a model to save memory and run faster. Push it too far and errors start appearing."],
     definition: ["用较低数值精度表示模型权重或运算，以减少存储与计算开销的技术。", "A technique that represents model weights or operations at lower numerical precision to reduce storage and computation."],
     why: ["大型模型的参数规模使内存、带宽和算力成为部署边界，数值精度是可压缩的一部分。", "Large model size makes memory, bandwidth, and compute deployment constraints; numerical precision is one compressible dimension."],
     utility: ["它能让模型在较小显存、个人设备或边缘硬件上运行，并降低推理成本。", "It can run models with less memory, on personal devices or edge hardware, and reduce inference cost."],
@@ -279,16 +313,19 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gptq"],
   }),
   "3:RLHF": note({
+    plain: ["让人对两个回答选哪个更好，再用这些偏好调模型。它学会的是讨人喜欢，这和正确并不总是一回事。", "People pick which of two answers is better, and those preferences tune the model. What it learns is to please, which is not always the same as to be right."],
     definition: ["利用人类偏好数据训练奖励模型或提供反馈，再通过强化学习调整模型行为的方法。", "A method that uses human preference data to train a reward signal or provide feedback, then adjusts model behavior through reinforcement learning."],
     why: ["预测下一个词的目标不直接等于有帮助、守指令或符合人类偏好，需要额外行为信号。", "Next-token prediction does not directly imply helpfulness, instruction following, or human preference; an additional behavioral signal is needed."],
-    utility: ["它可改善指令遵循和交互质量，并把部分行为规范纳入训练过程。", "It can improve instruction following and interaction quality while incorporating some behavioral norms into training."],
+    utility: ["它可改善指令遵循和交互质量，并把部分行为规范纳入训练过程。在数学与代码等可自动判分的任务上，程序化检查器正在取代学到的偏好信号。", "It can improve instruction following and interaction quality while incorporating some behavioral norms into training. Where answers can be checked automatically, as in mathematics and code, programmatic checkers are replacing learned preference signals."],
     inquiry: ["偏好数据代表谁的价值，奖励模型的近似又会诱发哪些迎合或钻空子行为？", "Whose values do preference data represent, and what sycophancy or reward gaming can an approximate reward model induce?"],
     aliases: { zh: ["人类反馈强化学习", "基于人类反馈的强化学习"], en: ["reinforcement learning from human feedback", "RLHF"] },
     deeper: ["3:REWARD MODEL", "3:SFT", "6:ALIGNMENT"],
-    sources: ["instructGpt"],
+    sources: ["instructGpt", "verifiableRewards"],
+    reviewedAt: "2026-11-28",
   }),
 
   "4:DATASET": note({
+    plain: ["喂给模型的那批数据。模型学到的偏见和盲区，基本都是从这里来的。", "The body of data fed to a model. Most of its blind spots and biases come from here."],
     definition: ["为训练、验证或测试而收集和组织的一组数据及其相关说明。", "A collection of data organized for training, validation, or testing, together with its relevant documentation."],
     why: ["模型从可获得的数据学习，因此数据的范围、来源与遗漏会进入系统能力和偏差。", "Models learn from available data, so coverage, provenance, and omissions enter the system's capabilities and biases."],
     utility: ["数据集使训练与评测可重复，并允许团队检查许可、代表性、标签与切分方式。", "Datasets make training and evaluation repeatable and allow inspection of licensing, representation, labels, and splits."],
@@ -298,6 +335,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["datasheets"],
   }),
   "4:EVALUATION": note({
+    plain: ["给模型考试。难的不是打分，而是出一套它没背过、又真能代表实际用法的题。", "Giving the model an exam. The hard part is not scoring it but writing questions it has not already memorised that still reflect real use."],
     definition: ["使用任务、指标和测试过程判断 AI 系统表现与风险的系统方法。", "A systematic way to judge an AI system's performance and risks through tasks, metrics, and testing procedures."],
     why: ["Demo 能运行不代表产品稳定；能力进入生产环境前后都必须被重复测量和比较。", "A working demo is not a stable product; capability must be measured and compared repeatedly before and after deployment."],
     utility: ["用于模型选择、回归检测、上线决策和质量监测，并帮助发现具体失败场景。", "It supports model selection, regression detection, release decisions, quality monitoring, and the discovery of concrete failure cases."],
@@ -307,6 +345,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["modelCards", "nistAiRmf"],
   }),
   "4:MONITORING": note({
+    plain: ["盯着线上指标，不对就报警。难点是报警太多会被忽略，太少又发现不了。", "Watching production metrics and alerting when they move. The difficulty is that too many alerts get ignored and too few miss the problem."],
     definition: ["在系统运行期间持续采集并检查性能、行为、资源和异常信号的过程。", "The ongoing collection and inspection of performance, behavior, resource, and anomaly signals while a system operates."],
     why: ["上线后的输入、用户行为和依赖会变化，发布前评测无法覆盖系统之后的全部状态。", "Inputs, user behavior, and dependencies change after launch; pre-release evaluation cannot cover every later state."],
     utility: ["它用于发现质量下降、延迟、成本、漂移和安全事件，并触发告警、降级或回滚。", "It detects quality degradation, latency, cost, drift, and safety incidents and can trigger alerts, fallback, or rollback."],
@@ -316,6 +355,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistAiRmf", "modelCards"],
   }),
   "4:LOCAL LLM": note({
+    plain: ["跑在自己机器上的模型。数据不出门、断网能用，代价是能力通常不如最强的云端模型。", "A model running on your own machine. Your data stays put and it works offline, usually at the cost of raw capability."],
     definition: ["在用户自有设备或受控本地环境中运行，而非完全依赖远程服务的大语言模型。", "A large language model run on a user's own device or controlled local environment rather than entirely through a remote service."],
     why: ["数据边界、延迟、离线能力和长期成本会让部署位置成为系统设计的一部分。", "Data boundaries, latency, offline operation, and long-term cost make deployment location part of system design."],
     utility: ["它可提升数据控制与离线可用性，并允许针对特定硬件和任务进行定制。", "It can improve data control and offline availability and allows tuning for specific hardware and tasks."],
@@ -326,16 +366,19 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "4:EDGE AI": note({
+    plain: ["把推理放到设备上，就在数据产生的地方算。实时控制和断网场景需要它，但设备的算力和电量很有限。", "Running inference on the device, right where the data appears. Real-time control and offline use need it, but devices have little compute and less power."],
     definition: ["在传感器、终端或靠近数据产生位置的计算设备上执行 AI 推理。", "AI inference performed on sensors, endpoints, or compute devices close to where data is produced."],
     why: ["把数据全部传往云端可能带来延迟、带宽、隐私和断网问题，现实行动尤其需要近端响应。", "Sending all data to the cloud can create latency, bandwidth, privacy, and connectivity problems, especially for real-world action."],
     utility: ["它适合实时感知、设备控制、隐私敏感处理和网络不稳定环境。", "It suits real-time perception, device control, privacy-sensitive processing, and unreliable networks."],
     inquiry: ["边缘设备怎样在有限能耗和模型能力下，对快速变化的真实环境作出可靠响应？", "How can edge devices respond reliably to changing environments under tight energy and model-capability limits?"],
     aliases: { zh: ["边缘人工智能", "边缘 AI", "端侧 AI"], en: ["edge AI", "on-device AI"] },
     deeper: ["5:SENSOR", "5:REAL-TIME", "4:LOCAL LLM"],
-    sources: ["gptq", "nistAiRmf"],
+    sources: ["nistAiRmf"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
   "4:GUARDRAILS": note({
+    plain: ["在模型前后加的检查：拦住不该进的输入，挡住不该出的输出。它是限制而不是保证。", "Checks placed before and after the model: block what should not go in, stop what should not come out. A constraint, not a guarantee."],
     definition: ["围绕 AI 输入、输出和行动设置的检测、限制、验证与阻断机制。", "Detection, constraint, validation, and blocking mechanisms placed around AI inputs, outputs, and actions."],
     why: ["模型本身的行为边界并不稳定，生产系统需要在模型之外实施明确政策与失败处理。", "Model behavior boundaries are not stable enough on their own; production systems need explicit policies and failure handling outside the model."],
     utility: ["它可过滤危险内容、限制工具参数、验证结构、阻止越权，并把高风险情况转交人工。", "It can filter harmful content, constrain tool arguments, validate structure, block excess authority, and escalate high-risk cases."],
@@ -346,6 +389,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "4:DATA QUALITY": note({
+    plain: ["数据干不干净、标得对不对。这件事比换个更强的模型更能决定最后效果。", "Whether the data is clean and correctly labelled. This decides the outcome more often than switching to a stronger model does."],
     definition: ["数据相对于具体用途在准确性、完整性、一致性、代表性和时效性上的适合程度。", "How fit data is for a specific use in accuracy, completeness, consistency, representation, and timeliness."],
     why: ["模型和评测只能依据提供的数据工作；缺失、污染或偏移会直接改变所得结论。", "Models and evaluations can only work from supplied data; missingness, contamination, or shift directly changes conclusions."],
     utility: ["它帮助团队检查采集、清洗、标注和版本过程，并解释能力下降是否源于数据。", "It guides collection, cleaning, labeling, and versioning and helps determine whether degraded capability originates in data."],
@@ -356,6 +400,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "5:SENSOR": note({
+    plain: ["系统的眼睛和耳朵。它看不到的东西，后面所有判断都不会知道。", "The system's eyes and ears. Whatever it cannot sense, nothing downstream will ever know about."],
     definition: ["把环境中的物理量或事件转换为系统可处理信号的装置或信息来源。", "A device or information source that converts physical quantities or events in an environment into processable signals."],
     why: ["系统若要影响现实，首先必须获得关于现实状态的观测，而观测始终经过测量过程。", "To affect reality, a system first needs observations of its state, and every observation passes through measurement."],
     utility: ["传感器为机器人、车辆和工业系统提供视觉、声音、位置、温度等实时输入。", "Sensors provide real-time vision, sound, position, temperature, and other inputs to robots, vehicles, and industrial systems."],
@@ -365,6 +410,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["kalman", "control"],
   }),
   "5:PREDICTION": note({
+    plain: ["先猜接下来会怎样。猜得准不准，取决于规律是否稳定，而不是模型有多大。", "Guessing what comes next. Accuracy depends on whether the underlying regularity holds, not on how big the model is."],
     definition: ["根据当前观测与模型估计尚未观察的结果或未来状态。", "The estimation of an unobserved outcome or future state from current observations and a model."],
     why: ["行动的后果发生在未来，决策系统必须在不确定条件下预先比较可能结果。", "Consequences occur in the future, so decision systems must compare possible outcomes under uncertainty."],
     utility: ["它用于需求预测、风险估计、轨迹预判和规划，并为控制提供前瞻信息。", "It supports demand forecasting, risk estimation, trajectory prediction, and planning, providing forward-looking information for control."],
@@ -374,6 +420,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["worldModels", "statisticalLearning"],
   }),
   "5:CONTROL": note({
+    plain: ["持续调整输入，让系统保持在想要的状态。它不是下一道命令，而是不停地纠偏。", "Continuously adjusting inputs to hold a system where you want it. Not issuing one command, but correcting without pause."],
     definition: ["根据目标与反馈持续调整系统行为，使现实状态保持在可接受范围内的过程。", "The process of continually adjusting system behavior from goals and feedback to keep real-world state within acceptable bounds."],
     why: ["当 AI 通过执行器影响现实，输出就不再只是答案，而会改变环境并产生新的反馈。", "Once AI affects reality through actuators, output is no longer merely an answer: it changes the environment and creates new feedback."],
     utility: ["用于机器人、自动驾驶、工业系统和实时决策，使系统能够纠偏、稳定并响应变化。", "It enables correction, stability, and adaptation in robotics, autonomous vehicles, industrial systems, and real-time decision making."],
@@ -383,6 +430,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control"],
   }),
   "5:STATE ESTIMATION": note({
+    plain: ["根据有限、带噪的观测，推断现在到底是什么情况。观测里没留下痕迹的事，再好的算法也推不出来。", "Inferring what is really going on from limited, noisy observations. No algorithm can recover what left no trace in the data."],
     definition: ["结合模型与不完整、含噪观测，对系统当前内部状态作出估计的过程。", "The process of combining a model with incomplete, noisy observations to estimate a system's current internal state."],
     why: ["现实状态通常不能被直接完整测量，控制与决策却必须基于对当下的可用判断。", "Real state is rarely measured completely, yet control and decision making require a usable account of the present."],
     utility: ["它用于定位、跟踪、导航、过程控制和传感器融合，并给出可随新观测更新的状态。", "It supports localization, tracking, navigation, process control, and sensor fusion with estimates updated by new observations."],
@@ -392,6 +440,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["kalman", "control"],
   }),
   "5:DECISION": note({
+    plain: ["在不确定的情况下选一个动作。信息永远不够，但时间到了就得选。", "Choosing an action under uncertainty. The information is never complete, but the moment arrives anyway."],
     definition: ["在目标、约束与不确定信息下，从多个可行动方案中选择一个的过程。", "The process of selecting an action from alternatives under objectives, constraints, and uncertain information."],
     why: ["预测描述可能发生什么，行动系统还必须把预测转化为带有取舍的选择。", "Prediction describes what may happen; an acting system must turn predictions into choices involving tradeoffs."],
     utility: ["它用于规划、资源分配、策略执行和风险权衡，将模型输出连接到具体行动。", "It supports planning, resource allocation, policy execution, and risk tradeoffs, connecting model output to concrete action."],
@@ -401,6 +450,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability", "nistAiRmf"],
   }),
   "5:ACTUATOR": note({
+    plain: ["真正动起来的那个部件：电机、阀门、机械臂。模型的判断要经过它才变成现实。", "The part that actually moves: a motor, a valve, an arm. A model's judgment only becomes real by passing through it."],
     definition: ["接收控制信号并对物理环境施加力、运动或其他改变的执行部件。", "A component that receives control signals and applies force, motion, or another change to the physical environment."],
     why: ["当输出穿过执行器，计算结果会成为不可完全撤回的现实影响。", "When output passes through an actuator, a computational result becomes a physical effect that may not be fully reversible."],
     utility: ["它驱动电机、阀门、机械臂和车辆部件，把控制命令转化为实际动作。", "It drives motors, valves, robotic arms, and vehicle components, turning control commands into physical action."],
@@ -410,6 +460,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "aiSafety"],
   }),
   "5:CLOSED LOOP": note({
+    plain: ["做完一个动作，先看现实发生了什么，再决定下一步。没有这一步，系统就是闭着眼睛做事。", "Act, then look at what actually happened before deciding the next move. Without it, a system is working blind."],
     definition: ["将测量、判断、行动及其结果反馈连续连接，使系统能够依据偏差再次调整的结构。", "A structure that continuously links measurement, judgment, action, and feedback so a system can adjust again from observed error."],
     why: ["开放式输出无法确认行动是否奏效；闭环把真实结果重新带回系统。", "Open-loop output cannot establish whether an action worked; a closed loop returns real outcomes to the system."],
     utility: ["它让系统纠偏、抗扰动并持续追踪目标，是自动控制与许多自主系统的基本组织方式。", "It enables correction, disturbance rejection, and ongoing goal tracking, forming a basic pattern in control and autonomous systems."],
@@ -420,6 +471,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "6:HALLUCINATION": note({
+    plain: ["一本正经地胡说。比如它编出一篇根本不存在的论文，还替你配上作者和年份。", "Making things up with total confidence. It will invent a paper that does not exist and hand you an author and a year to go with it."],
     definition: ["生成式 AI 在缺乏充分依据时产出错误、虚构或与上下文不一致内容的现象。", "The phenomenon of generative AI producing erroneous, fabricated, or context-inconsistent content without adequate support."],
     why: ["生成模型优化的是在上下文中产生可能的序列，并不自动验证每个陈述与现实相符。", "Generative models optimize for plausible sequences in context; they do not automatically verify every claim against reality."],
     utility: ["识别这一失效有助于设计引用、检索、验证、拒答与高风险人工复核。", "Recognizing this failure guides citation, retrieval, verification, abstention, and human review in high-risk cases."],
@@ -429,6 +481,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistGenAi"],
   }),
   "6:UNCERTAINTY": note({
+    plain: ["模型知不知道自己可能错。麻烦的是它常常答错，语气却和答对时一模一样。", "Whether the model knows it might be wrong. The trouble is that it often sounds exactly as sure when it is wrong as when it is right."],
     definition: ["由于信息不足、噪声、模型局限或未来随机性，使结果不能被完全确定的状态。", "A state in which incomplete information, noise, model limitations, or future randomness prevents an outcome from being fully determined."],
     why: ["系统总在有限数据与模型中工作；如果不表达未知，就容易把猜测包装成确定答案。", "Systems always operate with limited data and models; without representing the unknown, guesses can appear certain."],
     utility: ["不确定性估计支持风险排序、拒答、信息收集、人工升级和保守决策。", "Uncertainty estimates support risk ranking, abstention, information gathering, human escalation, and conservative decisions."],
@@ -438,6 +491,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability", "shannon"],
   }),
   "6:RELIABILITY": note({
+    plain: ["能不能长期稳定地指望它。一次演示成功和每天都成立，是完全不同的两个要求。", "Whether you can depend on it over time. A successful demo and holding up every day are entirely different requirements."],
     definition: ["系统在不同时间、输入和环境下持续给出可接受结果的能力。", "A system's ability to keep producing acceptable results across different times, inputs, and environments."],
     why: ["当输出进入产品和行动，偶尔正确已经不够；能力必须在变化与干扰中持续成立。", "Once outputs enter products and actions, occasional correctness is insufficient; capability must persist through change and disturbance."],
     utility: ["它帮助团队制定监控、降级、回退和人工接管策略，判断系统能否承担真实责任。", "It guides monitoring, degradation, fallback, and human-override strategies and helps determine whether a system can carry real responsibility."],
@@ -448,6 +502,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "6:GROUNDING": note({
+    plain: ["让回答有据可查，而不是听起来合理。给它材料、让它引用来源，都是为了这个。", "Tying answers to something checkable rather than merely plausible. Giving it documents and asking for citations both serve this."],
     definition: ["让系统的生成或判断受可识别的外部证据、环境状态或数据来源约束。", "Constraining a system's generation or judgment by identifiable external evidence, environmental state, or data sources."],
     why: ["仅靠内部参数产生的内容难以追溯；与外部依据连接可以缩小自由生成的空间。", "Content produced only from internal parameters is hard to trace; external evidence narrows unconstrained generation."],
     utility: ["它用于带引用问答、基于文档的生成和感知系统，帮助核验来源与减少无依据陈述。", "It supports cited answers, document-based generation, and perceptual systems, helping verify provenance and reduce unsupported claims."],
@@ -457,6 +512,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["rag", "nistGenAi"],
   }),
   "6:GENERALIZATION": note({
+    plain: ["在没见过的情况下还管不管用。这是机器学习真正要的那件事，也是最难验证的。", "Whether it still works on cases it never saw. This is what machine learning is actually for, and the hardest thing to verify."],
     definition: ["模型把从训练数据学到的规律有效应用到未见样本、任务或环境的能力。", "A model's ability to apply patterns learned from training data to unseen samples, tasks, or environments."],
     why: ["训练表现只说明模型适合已知数据；真实价值取决于能力能否越过样本边界。", "Training performance only shows fit to known data; real value depends on capability extending beyond the sample."],
     utility: ["它帮助判断模型能否处理新用户、分布变化与陌生组合，也是比较模型稳健性的核心维度。", "It helps judge performance for new users, distribution shifts, and novel combinations and is central to comparing robustness."],
@@ -466,6 +522,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning"],
   }),
   "6:SMALL DATA": note({
+    plain: ["样本太少，看到的规律可能只是巧合。这时候再强的模型也救不了证据不足。", "Too few examples, so the pattern you see may be coincidence. No model can rescue you from insufficient evidence."],
     definition: ["相对于任务复杂度、变化范围或模型容量而言，样本数量与覆盖有限的数据条件。", "A data condition in which sample size and coverage are limited relative to task complexity, variation, or model capacity."],
     why: ["许多现实领域缺少大量标注样本，稀有事件尤其难以通过频率充分观察。", "Many real domains lack abundant labeled examples, and rare events are especially difficult to observe through frequency."],
     utility: ["它促使系统使用先验、迁移学习、数据效率方法和更谨慎的不确定性判断。", "It motivates priors, transfer learning, data-efficient methods, and more cautious uncertainty judgments."],
@@ -476,6 +533,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "6:CONFOUNDING": note({
+    plain: ["背后有个没被注意到的共同原因，让两件事看起来相关。不排除它，结论就靠不住。", "An unnoticed common cause makes two things look related. Leave it in and the conclusion cannot be trusted."],
     definition: ["第三个因素同时影响所研究的变量与结果，使观察到的关联不能直接解释为因果效应。", "A situation in which a third factor affects both a studied variable and its outcome, preventing an observed association from being read directly as causal."],
     why: ["数据中的共同变化可能来自未控制的共同原因，预测关系因此可能在干预后失效。", "Co-variation in data may come from an uncontrolled common cause, so a predictive relationship can fail under intervention."],
     utility: ["识别混杂帮助设计实验、选择调整变量并避免把相关信号误当成可改变结果的杠杆。", "Recognizing confounding guides experiments and adjustment sets and prevents treating correlation as a lever that changes outcomes."],
@@ -486,6 +544,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "7:INFORMATION THEORY": note({
+    plain: ["研究信息怎么被度量、压缩和传输的理论。它给出了一个硬边界：通道里没有的信息，再怎么处理也变不出来。", "The theory of measuring, compressing and transmitting information. It sets a hard limit: no amount of processing creates information the channel never carried."],
     definition: ["以概率方式度量信息、不确定性与通信限制的数学理论。", "A mathematical theory that measures information, uncertainty, and communication limits in probabilistic terms."],
     why: ["学习与表示都涉及从数据中保留可区分结构，信息论给出压缩、噪声与容量的基本尺度。", "Learning and representation preserve distinguishable structure from data; information theory supplies basic measures of compression, noise, and capacity."],
     utility: ["它用于分析编码、通信、压缩、熵、互信息及模型表示中的信息保留。", "It analyzes coding, communication, compression, entropy, mutual information, and information retained in model representations."],
@@ -495,6 +554,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["shannon"],
   }),
   "7:CAUSAL INFERENCE": note({
+    plain: ["区分相关和因果的方法。光靠观察数据往往不够，需要干预或额外假设。", "Methods for telling correlation from causation. Observational data alone is usually not enough; you need intervention or extra assumptions."],
     definition: ["利用数据与假设判断干预一个变量是否会改变另一个变量的方法体系。", "A family of methods that uses data and assumptions to judge whether intervening on one variable would change another."],
     why: ["相关性只能描述共同变化，现实行动却要求回答“如果做了某件事，会发生什么”。", "Correlation describes co-variation, while real action requires an answer to: what will happen if we do something?"],
     utility: ["用于评估干预、实验、政策和决策，帮助区分预测信号与真正能够改变结果的因素。", "It evaluates interventions, experiments, policies, and decisions by separating predictive signals from factors that actually change outcomes."],
@@ -504,6 +564,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["causalInference", "causality"],
   }),
   "7:CONTROL THEORY": note({
+    plain: ["怎样让系统稳定地到达并保持在想要的状态。可观测性和可控性这两个概念就出自这里。", "How to bring a system to a desired state and hold it there. Observability and controllability both come from here."],
     definition: ["研究动态系统如何通过反馈、估计与输入设计达到稳定和目标行为的理论。", "The theory of how dynamic systems use feedback, estimation, and designed inputs to achieve stability and desired behavior."],
     why: ["一旦智能系统持续作用于环境，问题就从单次预测转为动态交互中的稳定性与可控性。", "Once an intelligent system continually acts on an environment, the problem shifts from one prediction to stability and controllability in dynamic interaction."],
     utility: ["它为机器人、过程控制和自主系统提供稳定性分析、控制器设计与性能界限。", "It provides stability analysis, controller design, and performance limits for robots, process control, and autonomous systems."],
@@ -513,6 +574,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "kalman"],
   }),
   "7:PROBABILITY": note({
+    plain: ["描述不确定的那套数学。它不是算出会发生什么，而是算出有多可能。", "The mathematics of uncertainty. It does not tell you what will happen, only how likely things are."],
     definition: ["用数值和规则表示不确定事件及其组合关系的数学框架。", "A mathematical framework for representing uncertain events and the rules governing their combinations."],
     why: ["数据、预测与决策都包含未知，概率让不确定性能够被明确表达和一致更新。", "Data, prediction, and decisions all contain unknowns; probability makes uncertainty explicit and consistently updateable."],
     utility: ["它用于统计推断、风险计算、贝叶斯更新、采样和模型输出分布。", "It supports statistical inference, risk calculation, Bayesian updating, sampling, and model output distributions."],
@@ -522,6 +584,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability"],
   }),
   "7:COMPLEXITY": note({
+    plain: ["一个问题要花多少计算资源才能解。有些问题不是算法不好，是本身就贵。", "How much computation a problem requires. Some problems are not badly solved but inherently expensive."],
     definition: ["描述解决问题所需计算资源、表示规模或结构组织难度的理论概念。", "A theoretical concept describing the computational resources, representational scale, or structural organization needed to solve a problem."],
     why: ["某项能力在原理上存在，不代表它能以可接受时间、数据和能耗实现。", "A capability being possible in principle does not mean it can be realized with acceptable time, data, and energy."],
     utility: ["它帮助比较算法可扩展性、学习难度和资源下界，并识别单纯增加算力无法跨越的约束。", "It compares algorithmic scalability, learning difficulty, and resource lower bounds and reveals constraints not crossed by simply adding compute."],
@@ -531,6 +594,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "turing1950"],
   }),
   "7:SYSTEMS THEORY": note({
+    plain: ["把整体当成相互作用的网络来看。单独看每个部件都正常，合起来却可能失效。", "Looking at the whole as a network of interactions. Every part can be fine on its own while the assembly still fails."],
     definition: ["研究相互作用的组成部分如何形成整体行为、反馈和跨层结构的理论视角。", "A theoretical perspective on how interacting components produce whole-system behavior, feedback, and structure across levels."],
     why: ["AI 产品的结果来自模型、数据、接口、人和环境共同作用，不能只由单个组件解释。", "AI product outcomes arise from models, data, interfaces, people, and environments together and cannot be explained by one component alone."],
     utility: ["它帮助识别边界、反馈、涌现行为和局部优化的系统后果，并连接技术与组织分析。", "It helps identify boundaries, feedback, emergent behavior, and system-level consequences of local optimization, linking technical and organizational analysis."],
@@ -542,6 +606,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "8:ALIGNMENT": note({
+    plain: ["当我们自己都说不清想要什么时，怎么让一个系统去追求它？越往内，这个问题越不像工程问题。", "How do you aim a system at what we want when we cannot state it ourselves? The further inward you go, the less this looks like engineering."],
     definition: ["关于 AI 系统的目标与行为能否持续符合人类意图、价值和可接受边界的问题。", "The problem of whether an AI system's objectives and behavior remain consistent with human intentions, values, and acceptable boundaries."],
     why: ["能力越强、自主范围越大，局部指令与真实意图之间的偏差就可能产生更大后果。", "As capability and autonomy grow, gaps between literal objectives and real intentions can create larger consequences."],
     utility: ["它组织训练、评测、监督、治理和安全研究，迫使设计者说明系统应服务谁以及如何纠偏。", "It organizes training, evaluation, oversight, governance, and safety research and forces designers to state whom a system serves and how it is corrected."],
@@ -552,6 +617,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "8:UNDERSTANDING": note({
+    plain: ["它到底懂不懂？这是本作品没有答案的问题之一：能流畅谈论一件事，和真正理解它，可能不是一回事。", "Does it actually understand? One of the questions this work leaves open: talking fluently about something and understanding it may not be the same thing."],
     definition: ["这里不是一个已完成的工程指标，而是系统是否形成可迁移、可解释且能支持行动的内部把握的问题。", "Here, understanding is not a settled engineering metric but a question about whether a system forms transferable, explainable internal grasp that can support action."],
     why: ["当流畅输出、推理分数和行动成功都可能由模式匹配产生，我们仍缺少判定机器是否理解的公认标准。", "When fluent output, reasoning scores, and successful action may all arise from pattern matching, no agreed standard tells us whether a machine understands."],
     utility: ["它迫使我们区分生成正确答案、建立可靠模型与把握因果结构，从而明确能力评价的边界。", "It forces us to distinguish correct generation, reliable modeling, and grasp of causal structure, clarifying the boundary of capability evaluation."],
@@ -562,6 +628,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "8:CAUSALITY": note({
+    plain: ["因果到底是世界的性质，还是我们解释世界的方式？这个问题比 AI 古老得多。", "Is causation a property of the world or our way of explaining it? The question is far older than AI."],
     definition: ["关于事件、变量或机制之间何种关系构成产生、改变或制约结果的根本问题。", "The fundamental question of which relations among events, variables, or mechanisms constitute producing, changing, or constraining an outcome."],
     why: ["因果推断可以在给定模型和假设下估计效应，但什么算作原因仍涉及模型、干预和解释层级。", "Causal inference estimates effects under models and assumptions, but what counts as a cause still depends on interventions and levels of explanation."],
     utility: ["澄清因果性有助于解释、迁移和行动，并防止把预测成功直接等同于机制理解。", "Clarifying causality supports explanation, transfer, and action and prevents prediction success from being equated with mechanistic understanding."],
@@ -572,6 +639,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "8:IDENTIFIABILITY": note({
+    plain: ["当多种解释都能产生同样的观测，怎么确定哪一个是真的？有时候，证据本身就分不清。", "When several explanations produce identical observations, how do you establish which is true? Sometimes the evidence itself cannot tell them apart."],
     definition: ["给定观测、模型与假设时，目标参数或因果量能否由数据唯一确定的条件。", "The condition under which a target parameter or causal quantity is uniquely determined by data given a model and assumptions."],
     why: ["更多计算无法从同样证据中恢复根本无法区分的答案；这是数据能够告诉我们的边界。", "More computation cannot recover an answer that the same evidence cannot distinguish; this is a boundary on what data can tell us."],
     utility: ["它帮助判断估计问题是否有解、需要哪些实验或假设，并避免对不可识别量报告虚假精度。", "It determines whether an estimation problem is solvable, what experiments or assumptions are needed, and prevents false precision for unidentifiable quantities."],
@@ -582,16 +650,19 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "8:OBSERVABILITY": note({
+    plain: ["再丰富的行为测试，能看到智能系统真正相关的内部状态吗，还是只能看到表现一致的一类系统？", "Can even the richest behavioural testing reveal the relevant internal state of an intelligent system, or only a class of systems that behave alike?"],
     definition: ["系统的内部状态能否由一段时间内可获得的输出与输入推断出来的条件。", "The condition under which a system's internal state can be inferred from available outputs and inputs over time."],
     why: ["系统可以产生可见行为，却仍隐藏决定行为的关键状态；不可见部分限制监测与解释。", "A system may produce visible behavior while hiding states that determine it; those hidden parts limit monitoring and explanation."],
     utility: ["它指导传感器配置、状态估计和诊断，并揭示哪些内部变化原则上无法从现有信号发现。", "It guides sensor placement, state estimation, and diagnosis and reveals which internal changes cannot in principle be detected from current signals."],
     inquiry: ["行为测试足够丰富时，是否能够观察到智能系统真正相关的内部状态，还是只能看到输出等价类？", "Can sufficiently rich behavior tests reveal the relevant internal state of an intelligent system, or only classes of output-equivalent systems?"],
     aliases: { zh: ["可观测性", "可观察性"], en: ["observability", "system observability"] },
     deeper: ["5:OBSERVABILITY"],
-    sources: ["kalman", "control"],
+    sources: ["kalmanControlTheory", "control"],
+    reviewedAt: "2026-11-28",
     status: "boundary",
   }),
   "8:CONTROLLABILITY": note({
+    plain: ["当一个系统比我们更快、更复杂时，我们还握着什么样的控制手段？", "When a system is faster and more complex than we are, what control do we still hold?"],
     definition: ["系统能否通过允许的输入，在有限时间内从一个状态到达目标状态的条件。", "The condition under which allowed inputs can move a system from one state to a target state in finite time."],
     why: ["知道系统状态不等于能改变它；行动能力同时受动力学、权限和执行器边界限制。", "Knowing system state does not imply being able to change it; action is limited by dynamics, permissions, and actuators."],
     utility: ["它用于判断目标是否可达、需要哪些控制通道，并避免向系统提出物理或结构上无法实现的要求。", "It determines whether targets are reachable, which control channels are needed, and prevents demands that are physically or structurally impossible."],
@@ -605,6 +676,7 @@ const CORE_CONCEPT_NOTES: Record<string, ConceptNote> = {
 
 const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   "1:AIGC": note({
+    plain: ["AI 生成的内容，文字、图、音、视频都算。它的特点是量大且便宜，所以来源和真假变成了新问题。", "Content made by AI: text, images, audio, video. It is cheap and plentiful, which turns provenance and authenticity into new problems."],
     definition: ["利用生成模型创建文本、图像、音频、视频或代码等新内容的人工智能应用类别。", "A category of AI applications that uses generative models to create new text, images, audio, video, or code."],
     why: ["它描述用户看到的生成结果，而不限定背后采用哪一种模型架构。", "It describes the generated result people encounter without committing to one underlying model architecture."],
     utility: ["它把内容创作、编辑和变体生产纳入可由自然语言驱动的工作过程。", "It brings content creation, editing, and variation into workflows that can be directed through natural language."],
@@ -614,6 +686,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["foundationModels", "nistGenAi"],
   }),
   "1:SYSTEM PROMPT": note({
+    plain: ["写在对话之前、你看不到的那段说明书。它规定了助手的身份、语气和不能做的事。", "A hidden instruction sheet placed before your conversation. It sets the assistant's role, its tone, and what it must refuse."],
     definition: ["由应用在会话中预先提供、用于设定模型角色、规则和行为边界的高优先级指令。", "A high-priority instruction supplied by an application to establish a model's role, rules, and behavioral boundaries for a conversation."],
     why: ["用户提示并不是模型看到的全部指令；应用需要稳定表达跨请求生效的要求。", "The user prompt is not the model's entire instruction context; applications need stable requirements that persist across requests."],
     utility: ["它用于规定任务范围、输出原则、工具政策和交互方式，形成应用层的一致行为。", "It defines task scope, output principles, tool policies, and interaction style to create consistent application behavior."],
@@ -623,6 +696,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["contextEngineering", "promptInjection"],
   }),
   "1:TOKEN": note({
+    plain: ["模型眼里的最小单位，比字更碎。一个英文长词可能被切成好几个。计费和长度上限都按它算。", "The smallest unit the model sees, finer than a word. One long English word may split into several. Both billing and length limits are counted in these."],
     definition: ["模型处理文本时使用的离散符号单位，可以对应字符、词的一部分、词或其他编码片段。", "A discrete symbol unit used by a model to process text, corresponding to a character, part of a word, a word, or another encoded segment."],
     why: ["语言模型并不直接读取人看到的句子，而是在词元序列上进行计算和预测。", "Language models do not directly read sentences as people see them; they compute and predict over token sequences."],
     utility: ["词元数量影响上下文容量、响应长度、延迟和计费，也会改变不同语言的处理效率。", "Token counts affect context capacity, response length, latency, and cost, and can vary in efficiency across languages."],
@@ -632,6 +706,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["sentencePiece", "gpt3"],
   }),
   "1:CONTEXT WINDOW": note({
+    plain: ["它一次能记住多少内容。超出这个长度，前面说过的话就会被挤出去，不是它故意忘记。", "How much it can hold in mind at once. Go past that length and the earliest part gets pushed out. It is not forgetting on purpose."],
     definition: ["模型在一次推理中能够共同接收和利用的词元序列范围。", "The span of tokens a model can jointly receive and use during one inference call."],
     why: ["模型当前可见的信息有限，长对话和复杂任务因此必须选择保留、检索或压缩什么。", "A model's currently visible information is finite, so long conversations and complex tasks must choose what to retain, retrieve, or compress."],
     utility: ["它决定一次请求能容纳多少指令、历史、文档和工具结果，并影响长任务设计。", "It determines how much instruction, history, documentation, and tool output fits in one request and shapes long-task design."],
@@ -641,6 +716,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["transformer", "contextEngineering"],
   }),
   "1:FOUNDATION MODEL": note({
+    plain: ["一个底座模型，先用海量数据练成通用能力，再被改装到各种具体用途上。好处和缺陷都会一起被继承下去。", "A base model trained broadly first, then adapted to many specific uses. Whatever it is good and bad at gets inherited by everything built on top."],
     definition: ["在广泛数据上训练、能够适配多种下游任务的大规模通用模型。", "A large model trained on broad data that can be adapted to many downstream tasks."],
     why: ["同一个预训练模型可以支撑大量应用，使能力、缺陷和依赖也随之被共同继承。", "One pretrained model can support many applications, causing capabilities, defects, and dependencies to be inherited widely."],
     utility: ["它提供可通过提示、检索或微调复用的基础能力，减少每个任务从头训练的需要。", "It provides reusable capability through prompting, retrieval, or fine-tuning and reduces the need to train each task from scratch."],
@@ -650,6 +726,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["foundationModels"],
   }),
   "1:TEXT GENERATION": note({
+    plain: ["让它写字：续写、改写、总结、答题。这是它最基本的那一项能力。", "Getting it to write: continue, rewrite, summarise, answer. This is the most basic thing it does."],
     definition: ["模型依据输入上下文逐步产生新的文字序列的生成任务。", "A generative task in which a model produces a new text sequence step by step from input context."],
     why: ["它是语言模型最直接可见的输出形式，但表面连贯并不保证事实或推理正确。", "It is the most visible output of a language model, while surface coherence does not guarantee factual or reasoning correctness."],
     utility: ["它用于写作、改写、摘要、翻译、问答和代码说明等语言工作。", "It supports writing, rewriting, summarization, translation, question answering, and code explanation."],
@@ -659,6 +736,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "transformer"],
   }),
   "1:TEXT-TO-IMAGE": note({
+    plain: ["描述你想要的画面，它画出来。难点不在画得像，而在让它听懂你说的每一个条件。", "Describe the picture you want and it draws it. The hard part is not realism but getting it to honour every condition you stated."],
     definition: ["根据自然语言描述合成与文字条件相对应图像的生成任务。", "A generative task that synthesizes an image corresponding to a natural-language description."],
     why: ["它把抽象语言条件映射到视觉结构，使跨模态控制成为用户可见的能力。", "It maps abstract language conditions to visual structure, making cross-modal control visible to users."],
     utility: ["它用于快速构图、风格探索、概念草图和按描述批量生成视觉素材。", "It supports rapid composition, style exploration, concept sketches, and batch production of described visual assets."],
@@ -668,6 +746,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["diffusion"],
   }),
   "1:TEXT-TO-VIDEO": note({
+    plain: ["用一句话生成一段视频。比生图难得多，因为每一帧都要和前后帧对得上。", "Turn a sentence into video. Much harder than a still image, because every frame has to agree with the ones around it."],
     definition: ["根据文字条件生成具有时间连续性的图像序列与运动内容的任务。", "A task that generates temporally coherent image sequences and motion content from textual conditions."],
     why: ["视频不仅要求单帧质量，还要求物体、视角和动作在时间中保持一致。", "Video requires not only good frames but consistent objects, viewpoints, and actions over time."],
     utility: ["它可用于分镜预览、动画草稿、广告素材和动态概念表达。", "It can support storyboard previews, animation drafts, advertising assets, and dynamic concept communication."],
@@ -677,6 +756,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["diffusion", "worldModels"],
   }),
   "1:SPEECH": note({
+    plain: ["让机器听懂话、也能说话。它在真实场景里最容易被口音、噪音和打断绊倒。", "Letting a machine hear speech and produce it. In the real world, accents, background noise and interruptions are what trip it up."],
     definition: ["对人类语音信号进行识别、合成、转换或理解的 AI 能力集合。", "A family of AI capabilities for recognizing, synthesizing, transforming, or understanding human speech signals."],
     why: ["语音同时包含语言内容、声学特征和说话者信息，连接了信号处理与语言模型。", "Speech carries linguistic content, acoustic structure, and speaker information, linking signal processing with language models."],
     utility: ["它支持语音助手、转写、朗读、翻译、无障碍交互和实时对话。", "It supports voice assistants, transcription, reading, translation, accessibility, and real-time conversation."],
@@ -686,6 +766,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["waveNet", "gpt4"],
   }),
   "1:VOICE CLONING": note({
+    plain: ["用很短的录音复制一个人的声音。技术上已经够用了，难的是别人怎么证明一段录音不是伪造的。", "Copying someone's voice from a short recording. The technology works well enough; the hard part is proving a recording is not a fake."],
     definition: ["从一个人的语音样本中学习其声学特征，并合成近似该说话者声音的技术。", "A technique that learns acoustic characteristics from a person's speech samples and synthesizes speech resembling that speaker."],
     why: ["声音携带可识别身份，生成能力因此同时涉及个性化价值与冒用风险。", "Voice carries identifiable identity, so generation creates both personalization value and impersonation risk."],
     utility: ["它可用于个性化朗读、配音、本地化和为失去发声能力的人重建声音。", "It can support personalized reading, dubbing, localization, and voice restoration for people who lose speech."],
@@ -696,6 +777,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "2:ZERO-SHOT": note({
+    plain: ["不给例子，直接下命令。省事，但它只能靠自己猜你要什么格式。", "Just give the order, no examples. Less work, but it has to guess the format you wanted."],
     definition: ["模型在没有针对当前任务提供示例的情况下，仅依据任务指令完成任务的设置。", "A setting in which a model performs a task from instructions without examples of that specific task."],
     why: ["通用模型被期待迁移已有能力，而不是每遇到新任务都重新训练或展示样例。", "General models are expected to transfer existing capability rather than retrain or receive demonstrations for every new task."],
     utility: ["它适合快速尝试新任务，并可检验模型对指令和概念的直接泛化能力。", "It enables rapid trials of new tasks and tests direct generalization from instructions and concepts."],
@@ -705,6 +787,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3"],
   }),
   "2:FEW-SHOT": note({
+    plain: ["先给它看几个例子，再让它照着做。想要固定格式时，这比反复解释更管用。", "Show it a few examples first, then ask. When you need a consistent format, this beats explaining again and again."],
     definition: ["在输入中提供少量任务示例，使模型从上下文推断期望模式的设置。", "A setting that supplies a few task examples in the input so a model can infer the desired pattern from context."],
     why: ["自然语言规则可能含糊，少量示例可以更具体地表达标签、格式和判断边界。", "Natural-language rules can be ambiguous; a few examples express labels, formats, and decision boundaries more concretely."],
     utility: ["它可在不更新模型参数的情况下快速适配分类、抽取、格式化和特定表达方式。", "It quickly adapts classification, extraction, formatting, and style without updating model parameters."],
@@ -714,6 +797,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "contextEngineering"],
   }),
   "2:STRUCTURED OUTPUT": note({
+    plain: ["要求它按固定格式回答，比如一张表或一段 JSON，这样程序才能直接接着用，不用再去猜。", "Making it answer in a fixed shape, such as a table or JSON, so a program can consume the result instead of parsing prose."],
     definition: ["要求模型按照预定模式、字段或数据类型生成可被程序解析结果的方法。", "A method that constrains a model to produce programmatically parseable results with a predefined schema, fields, or data types."],
     why: ["自由文本适合阅读，却难以稳定进入后续软件步骤；系统需要明确的输出契约。", "Free text is readable but unreliable as software input; systems need explicit output contracts."],
     utility: ["它用于生成 JSON、表单字段、分类标签和工具参数，减少解析失败和格式漂移。", "It produces JSON, form fields, classification labels, and tool arguments while reducing parse failures and format drift."],
@@ -723,6 +807,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["contextEngineering", "nistGenAi"],
   }),
   "2:INFERENCE": note({
+    plain: ["模型实际干活的那一刻。训练是一次性的大投入，推理是每次调用都要付的钱和等的时间。", "The moment the model actually works. Training is a one-off investment; inference is what you pay for and wait for on every single call."],
     definition: ["使用已经训练好的模型，根据新输入计算预测或生成结果的运行阶段。它适用于各类训练模型，大语言模型只是常见运行对象之一。", "The operational stage in which a trained model computes a prediction or generation from new input. It applies across trained model types; large language models are only one common class of model run this way."],
     why: ["训练获得参数，推理才把参数转化为用户每次实际获得的能力与成本。", "Training produces parameters; inference turns them into the capability and cost experienced on each request."],
     utility: ["推理系统负责加载模型、处理上下文、采样输出，并在延迟、吞吐和成本之间取舍。", "Inference systems load models, process context, sample outputs, and trade latency, throughput, and cost."],
@@ -732,6 +817,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gpt3", "scalingLaws"],
   }),
   "2:TOOL USE": note({
+    plain: ["让模型能动手，而不只是说话：查天气、算数、搜数据库。它自己不知道今天几号，工具才让它知道。", "Letting the model act rather than only talk: check the weather, do arithmetic, query a database. It does not know today's date on its own."],
     definition: ["模型选择并调用外部程序、数据源或服务，以获取信息或执行动作的能力。", "The capability of a model to select and call external programs, data sources, or services to obtain information or perform actions."],
     why: ["模型参数不能完成实时查询、精确计算或现实操作，工具把语言判断连接到专门能力。", "Model parameters cannot perform every live query, exact calculation, or real-world operation; tools connect language judgments to specialized capabilities."],
     utility: ["它让系统搜索、计算、读写文件、操作业务接口，并根据工具结果继续任务。", "It lets systems search, calculate, read and write files, operate business interfaces, and continue from tool results."],
@@ -741,6 +827,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["toolformer", "effectiveAgents"],
   }),
   "2:FUNCTION CALLING": note({
+    plain: ["模型按约定格式说出它想调用哪个工具、传什么参数，由你的程序去执行。它自己并不真的碰到那些系统。", "The model states, in an agreed format, which tool it wants and with what arguments; your program runs it. The model never touches those systems itself."],
     definition: ["让模型按照函数名称和参数模式提出调用请求，再由应用执行函数的接口机制。", "An interface mechanism in which a model proposes a call using a function name and argument schema and the application executes it."],
     why: ["自然语言不能直接安全驱动程序；函数调用在模型意图与应用代码之间建立结构化边界。", "Natural language cannot safely drive programs directly; function calling creates a structured boundary between model intent and application code."],
     utility: ["它适合查询数据库、调用 API、触发计算和连接既有业务功能。", "It supports database queries, API calls, calculations, and integration with existing business functions."],
@@ -750,6 +837,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["toolformer", "mcp"],
   }),
   "2:MEMORY": note({
+    plain: ["让它记住跨越对话的事情。难点不是存下来，而是该想起哪一条、什么时候该忘。", "Letting it remember things across conversations. The hard part is not storing them but knowing which to recall and when to let go."],
     definition: ["让 AI 系统在当前上下文之外保存、检索并利用过去信息的机制。", "A mechanism that lets an AI system store, retrieve, and use past information beyond the current context."],
     why: ["上下文窗口有限且会话会结束，长期任务需要把状态转移到可持久化的信息结构。", "Context windows are finite and sessions end, so long tasks must move state into persistent information structures."],
     utility: ["它可保存用户偏好、任务进度、历史事件和总结，使系统在多轮或跨会话工作。", "It can preserve preferences, task progress, past events, and summaries across turns or sessions."],
@@ -759,6 +847,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["effectiveAgents", "contextEngineering"],
   }),
   "2:CHUNKING": note({
+    plain: ["把长文档切成小段再存起来。切得不好，检索时就会捞回半句话，或者把真正相关的那段切散了。", "Cutting long documents into pieces before storing them. Cut badly and retrieval returns half a sentence, or scatters the passage that actually mattered."],
     definition: ["将长文档划分为可独立索引和检索的较小内容单元的处理步骤。", "The processing step of dividing long documents into smaller units that can be indexed and retrieved independently."],
     why: ["整篇文档通常无法直接匹配一个局部问题，切分决定检索系统能够找到何种语义范围。", "A whole document rarely matches one local question; segmentation determines the semantic scope retrieval can find."],
     utility: ["合理切分能改善检索精度、控制上下文长度，并保留标题、段落和结构信息。", "Good chunking improves retrieval precision, controls context length, and preserves headings, paragraphs, and structure."],
@@ -768,6 +857,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["rag"],
   }),
   "2:EMBEDDING": note({
+    plain: ["把一段话变成一串数字，意思相近的话数字也相近。这样机器就能按意思查找，而不只是对字面。", "Turning text into a list of numbers, where similar meanings land on similar numbers. That lets a machine search by meaning instead of matching words."],
     definition: ["把文本、图像或其他对象映射为数值向量，使相似性能够被计算的表示方法。", "A representation method that maps text, images, or other objects to numeric vectors so similarity can be computed."],
     why: ["软件不能直接比较抽象语义，向量表示把部分语义关系转换为空间中的距离。", "Software cannot directly compare abstract meaning; vector representations turn some semantic relations into spatial distance."],
     utility: ["它用于语义搜索、检索、聚类、推荐和相似内容发现。", "It supports semantic search, retrieval, clustering, recommendation, and similar-content discovery."],
@@ -777,6 +867,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["sentenceBert", "rag"],
   }),
   "2:VECTOR DATABASE": note({
+    plain: ["专门存这些数字的库，擅长回答按意思最像的前几条是哪些，而不是精确匹配。", "A store built for those number lists. It answers which items are closest in meaning, rather than finding an exact match."],
     definition: ["为存储高维向量并执行近似相似度搜索而设计的数据系统。", "A data system designed to store high-dimensional vectors and perform approximate similarity search."],
     why: ["大规模嵌入无法逐一精确比较，检索需要兼顾搜索速度、内存和召回率。", "Large embedding collections cannot be compared exhaustively; retrieval must trade search speed, memory, and recall."],
     utility: ["它为语义搜索、RAG、推荐和去重提供向量索引、过滤与近邻查询。", "It provides vector indexing, filtering, and nearest-neighbor queries for semantic search, RAG, recommendation, and deduplication."],
@@ -786,6 +877,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["faiss", "rag"],
   }),
   "2:RERANKING": note({
+    plain: ["检索先粗捞一批，再用更仔细的模型重新排一遍。先求快，后求准。", "Retrieval grabs a rough handful, then a more careful model reorders them. Fast first, accurate second."],
     definition: ["对初次检索得到的候选结果使用更精细模型重新计算相关性并排序的步骤。", "A step that uses a more detailed model to recompute relevance and reorder candidates from an initial retrieval."],
     why: ["快速召回擅长覆盖候选，却可能把表面相似而不真正回答问题的内容排在前面。", "Fast retrieval is good at candidate coverage but can rank superficially similar passages above genuinely useful ones."],
     utility: ["重排序能提高送入模型的证据质量，在较小候选集上使用成本更高但更准确的判断。", "Reranking improves evidence quality by applying a costlier, more accurate judgment to a smaller candidate set."],
@@ -795,6 +887,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["bertReranking", "rag"],
   }),
   "2:MULTI-AGENT": note({
+    plain: ["几个智能体分工合作。有时比单个强，有时只是把误解传了一圈，还更贵。", "Several agents dividing the work. Sometimes better than one; sometimes it just circulates a misunderstanding, at higher cost."],
     definition: ["由多个具有不同角色、状态或能力的智能体通过通信共同完成任务的系统。", "A system in which multiple agents with different roles, states, or capabilities communicate to complete a task together."],
     why: ["复杂任务可以被分解为并行或互相检查的职责，但协作本身也引入协调成本。", "Complex work can be split into parallel or cross-checking roles, but collaboration introduces coordination cost."],
     utility: ["它可组织分工、辩论、审查和专门化工具使用，扩展单个智能体的任务范围。", "It supports division of labor, debate, review, and specialized tool use, extending the scope of one agent."],
@@ -805,6 +898,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "2:ORCHESTRATION": note({
+    plain: ["调度这些步骤和角色：谁先做、失败了怎么办、什么时候该叫人。", "Scheduling those steps and roles: who goes first, what happens on failure, when to call a human."],
     definition: ["安排多个智能体、工具和步骤的触发顺序、信息传递与结果汇合的协调机制。", "A coordination mechanism that schedules agents, tools, and steps, routes information, and combines results."],
     why: ["多个执行者不会自动形成有效协作，需要明确任务分配、依赖、终止和冲突处理。", "Multiple actors do not automatically collaborate effectively; task assignment, dependencies, termination, and conflict resolution must be explicit."],
     utility: ["它用于并行任务、角色分工、重试、汇总和状态管理，使复杂过程可观察与可控制。", "It manages parallel work, roles, retries, aggregation, and state so complex processes remain observable and controllable."],
@@ -815,16 +909,19 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "authorial",
   }),
   "2:SKILLS": note({
+    plain: ["把一套做法打包成文件夹交给智能体：说明、模板、脚本都在里面，要用的时候加载，不用每次重新交代。", "Packaging a way of working into a folder for an agent: instructions, templates and scripts together, loaded when needed instead of re-explained each time."],
     definition: ["为智能体封装特定任务说明、资源和操作流程，使其能够按需复用的能力单元。", "A reusable capability unit that packages task-specific instructions, resources, and operating procedures for an agent."],
     why: ["通用模型不了解每个组织的专门流程，把方法显式封装可以减少每次重新提示。", "A general model does not know every specialized workflow; explicit packaging reduces repeated prompting."],
     utility: ["技能可承载领域规则、模板、脚本和工具说明，让智能体在需要时加载一致做法。", "Skills can carry domain rules, templates, scripts, and tool guidance so agents load consistent practices when needed."],
     inquiry: ["如何证明一个技能在不同上下文中仍安全有效，并知道何时不该被调用？", "How can a skill be shown to remain safe and effective across contexts and know when it should not be invoked?"],
     aliases: { zh: ["智能体技能", "技能包"], en: ["agent skills", "skills package"] },
     deeper: ["2:AGENT"],
-    sources: ["effectiveAgents", "contextEngineering"],
+    sources: ["agentSkills", "effectiveAgents"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
   "2:HARNESS": note({
+    plain: ["模型外面那层跑腿的架子：循环执行、接工具、管权限、交结果。同一个模型换一个架子，表现会差很多。", "The scaffolding around the model that does the legwork: running loops, wiring tools, managing permissions, delivering results. The same model in a different harness performs very differently."],
     definition: ["围绕模型提供循环执行、工具接入、状态管理、权限和结果交付的运行框架。", "The runtime framework around a model that provides execution loops, tool integration, state management, permissions, and result delivery."],
     why: ["智能体表现不只取决于模型，外部执行结构决定它能看到什么、做什么以及怎样恢复。", "Agent performance depends not only on the model; the surrounding execution structure determines what it sees, does, and how it recovers."],
     utility: ["它把模型、上下文、工具、验证、重试和人工交互组合成可以持续运行的系统。", "It combines models, context, tools, validation, retries, and human interaction into an operating system."],
@@ -832,10 +929,12 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     aliases: { zh: ["执行框架", "智能体框架", "运行支架"], en: ["agent harness", "execution harness", "agent framework"] },
     deeper: ["2:AGENT"],
     sources: ["effectiveAgents", "contextEngineering"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
 
   "3:MACHINE LEARNING": note({
+    plain: ["不写死规则，而是让程序从例子里自己找规律。代价是，它学到的东西你很难逐条说清。", "Instead of writing the rules, you let a program find patterns in examples. The price is that what it learned is hard to state rule by rule."],
     definition: ["让计算系统从数据中估计规律，并据此改进预测或决策的人工智能方法。", "An AI approach in which computational systems estimate patterns from data to improve predictions or decisions."],
     why: ["它把能力来源从手写全部规则转向由样本与目标共同确定的模型。", "It shifts the source of capability from fully hand-written rules to models shaped by examples and objectives."],
     utility: ["它用于分类、预测、推荐、异常检测和生成，是许多现代 AI 系统的基本方法。", "It supports classification, prediction, recommendation, anomaly detection, and generation and underlies much of modern AI."],
@@ -845,6 +944,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "pacLearning"],
   }),
   "3:DEEP LEARNING": note({
+    plain: ["用很多层网络逐层提炼特征的机器学习。层数深了，它能自己找出该看什么，不用人指定。", "Machine learning through many stacked layers, each refining the last. With enough depth it works out what to look at, instead of being told."],
     definition: ["使用多层神经网络从数据中逐级学习表示的机器学习方法。", "A machine-learning approach that uses multilayer neural networks to learn hierarchical representations from data."],
     why: ["复杂感知与语言任务难以手工设计全部特征，多层结构能够共同学习特征和任务映射。", "Complex perception and language tasks resist hand-designed features; multilayer structures can learn features and task mappings jointly."],
     utility: ["它支撑视觉、语音、语言和生成模型，并能通过大规模数据与计算扩展能力。", "It powers vision, speech, language, and generative models and can scale with data and computation."],
@@ -854,6 +954,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["deepLearning"],
   }),
   "3:NEURAL NETWORK": note({
+    plain: ["一堆简单计算单元连成的网，靠调整连接强度来学习。名字来自神经元，但和大脑的工作方式并不一样。", "A web of simple computing units that learns by adjusting the strength of its connections. The name comes from neurons, but it does not work the way a brain does."],
     definition: ["由可学习参数连接的计算单元组成、通过组合变换近似输入输出关系的模型。", "A model composed of computational units connected by learnable parameters that approximate input-output relationships through composed transformations."],
     why: ["神经网络提供可微分的通用函数结构，使表示与任务目标能够通过数据共同优化。", "Neural networks provide differentiable function structures so representations and task objectives can be optimized together from data."],
     utility: ["它能表达复杂非线性关系，是深度学习、Transformer 和多种感知模型的基础。", "It expresses complex nonlinear relationships and underlies deep learning, Transformers, and many perceptual models."],
@@ -863,6 +964,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["deepLearning", "transformer"],
   }),
   "3:ATTENTION": note({
+    plain: ["让模型在一堆信息里分配注意力：这个词该重点看哪几个词。这是 Transformer 的核心机制。", "How the model allocates attention across information: for this word, which other words matter. It is the core mechanism of the Transformer."],
     definition: ["根据当前查询与候选信息的匹配程度，对不同位置内容进行加权组合的机制。", "A mechanism that weights and combines information at different positions according to its match with a current query."],
     why: ["处理序列时，并非所有信息同等相关；注意力允许模型动态选择当前计算所需的内容。", "Not all information in a sequence is equally relevant; attention lets a model dynamically select what the current computation needs."],
     utility: ["它支持长距离依赖、跨模态对齐和并行序列建模，是 Transformer 的核心组件。", "It supports long-range dependencies, cross-modal alignment, and parallel sequence modeling and is central to Transformers."],
@@ -872,6 +974,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["transformer"],
   }),
   "3:SELF-ATTENTION": note({
+    plain: ["同一句话内部互相看。每个词都去问其他所有词和自己什么关系，这样长距离的联系才建立得起来。", "Words inside one passage looking at each other. Each asks how every other word relates to it, which is how long-range connections get made."],
     definition: ["让一个序列中的每个位置根据同一序列其他位置计算新表示的注意力形式。", "A form of attention in which each position in a sequence computes a new representation from other positions in that same sequence."],
     why: ["序列元素的含义依赖上下文，自注意力让每个位置直接聚合全局相关信息。", "The meaning of sequence elements depends on context; self-attention lets each position aggregate globally relevant information directly."],
     utility: ["它建立词元间关系、支持并行计算，并构成 Transformer 编码与生成的主要操作。", "It builds relations among tokens, supports parallel computation, and forms a primary operation in Transformer encoding and generation."],
@@ -881,6 +984,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["transformer"],
   }),
   "3:TOKENIZATION": note({
+    plain: ["把文字切成模型能处理的碎片。切法会直接影响它数字算不准、生僻字处理不好这类毛病。", "Cutting text into pieces the model can process. How you cut it directly causes quirks like bad arithmetic and trouble with rare characters."],
     definition: ["把原始文字编码为模型词表中的词元序列，并在输出时还原为文本的过程。", "The process of encoding raw text into tokens from a model vocabulary and decoding output tokens back into text."],
     why: ["连续多样的文字必须被映射到有限离散符号，切分方式会影响长度、词义和跨语言效率。", "Diverse text must be mapped to a finite discrete vocabulary, and segmentation affects length, meaning, and cross-language efficiency."],
     utility: ["它让模型处理未知词、不同语言和标点，并确定每段文本实际占用的词元预算。", "It enables models to handle unknown words, languages, and punctuation and determines the token budget consumed by text."],
@@ -890,6 +994,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["sentencePiece"],
   }),
   "3:EMBEDDING SPACE": note({
+    plain: ["所有这些数字住的那个空间。意思相近的东西在里面挨得近，于是距离就成了一种语义。", "The space where all those number lists live. Similar meanings sit close together, so distance itself carries meaning."],
     definition: ["由嵌入向量构成的多维空间，其中对象之间的几何关系编码模型学习到的相似性。", "A multidimensional space of embedding vectors whose geometry encodes similarities learned by a model."],
     why: ["离散词元和对象需要连续表示，才能通过距离、方向和线性运算参与模型计算。", "Discrete tokens and objects need continuous representations so distance, direction, and linear operations can participate in model computation."],
     utility: ["它支持语义检索、聚类、类别分离和表示分析，并连接输入编码与深层网络。", "It supports semantic retrieval, clustering, class separation, and representation analysis and connects input encoding with deeper networks."],
@@ -899,6 +1004,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["sentenceBert", "bert"],
   }),
   "3:REPRESENTATION": note({
+    plain: ["模型把世界改写成的内部形式。它学到什么，很大程度上取决于它把输入编码成了什么。", "The internal form into which a model rewrites the world. What it can learn depends heavily on how it encoded the input."],
     definition: ["模型为输入、特征或状态形成的内部编码，用于后续预测、生成或行动。", "An internal encoding a model forms for inputs, features, or states to support later prediction, generation, or action."],
     why: ["原始数据本身不直接给出任务结构，模型必须决定保留哪些差异、忽略哪些变化。", "Raw data does not directly reveal task structure; a model must determine which distinctions to preserve and which variations to ignore."],
     utility: ["好的表征可被多个任务复用，提高数据效率，并让相似对象在内部结构中靠近。", "Useful representations transfer across tasks, improve data efficiency, and bring similar objects together internally."],
@@ -908,6 +1014,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["deepLearning", "foundationModels"],
   }),
   "3:PRETRAINING": note({
+    plain: ["第一阶段：用海量文本大致学会语言和世界常识。这一步最贵，也决定了上限。", "Stage one: absorb language and general knowledge from a vast amount of text. The most expensive step, and the one that sets the ceiling."],
     definition: ["在广泛数据和通用目标上先训练模型，以获得可迁移基础能力的阶段。", "The stage of first training a model on broad data and a general objective to acquire transferable base capabilities."],
     why: ["多数具体任务的数据有限，先从大规模数据学习通用结构能够降低后续适配成本。", "Most specific tasks have limited data; learning general structure from large datasets reduces later adaptation cost."],
     utility: ["它产生可通过提示或微调复用的基础模型，支撑语言、视觉和多模态任务。", "It produces foundation models reusable through prompting or fine-tuning across language, vision, and multimodal tasks."],
@@ -917,6 +1024,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["bert", "foundationModels"],
   }),
   "3:SELF-SUPERVISION": note({
+    plain: ["不需要人工标注，直接拿数据自己出题：遮住一个词让它猜。这是预训练能做到这么大规模的原因。", "No human labels needed: the data sets its own quiz by hiding a word and asking the model to guess. This is why pretraining can reach such scale."],
     definition: ["从数据自身构造预测目标或监督信号，而不依赖逐条人工标签的学习方式。", "A learning approach that constructs prediction targets or supervision from the data itself rather than relying on manual labels for every example."],
     why: ["互联网规模数据无法全部人工标注，自监督把原始数据转化为可扩展的训练任务。", "Internet-scale data cannot all be manually labeled; self-supervision turns raw data into scalable training tasks."],
     utility: ["它可学习通用语言和视觉表征，为基础模型预训练及后续任务适配提供起点。", "It learns general language and visual representations and provides a starting point for foundation-model pretraining and downstream adaptation."],
@@ -926,6 +1034,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["bert"],
   }),
   "3:FINE-TUNING": note({
+    plain: ["在通用模型上再练一轮，让它适应某个具体领域或风格。比从头训练便宜得多。", "Another round of training on top of a general model to fit a specific domain or style. Far cheaper than starting over."],
     definition: ["在预训练模型基础上继续更新部分或全部参数，使其适应特定任务、领域或行为目标。", "The continued updating of some or all parameters of a pretrained model to adapt it to a task, domain, or behavioral objective."],
     why: ["通用能力不等于满足具体数据、格式和行为要求，需要用更专门的信号进行适配。", "General capability does not automatically satisfy specific data, format, and behavior requirements; more specialized signals are needed."],
     utility: ["它可提高领域任务表现、形成指令遵循能力并定制输出风格或政策。", "It can improve domain performance, create instruction-following behavior, and customize output style or policy."],
@@ -935,6 +1044,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["instructGpt", "lora"],
   }),
   "3:SFT": note({
+    plain: ["拿人写好的标准答案教它照着答。这是把一个会接龙的模型变成会听话的助手的第一步。", "Teaching it from human-written model answers. This is the first step from a next-word machine to an assistant that follows instructions."],
     definition: ["使用人工或程序提供的输入与理想输出样本，对预训练模型进行监督微调。", "Supervised fine-tuning of a pretrained model using input examples paired with desired outputs from people or programs."],
     why: ["预训练模型学习语言分布，却不一定知道如何按指令给出符合任务期望的回答。", "A pretrained model learns a language distribution but does not necessarily know how to answer according to task expectations."],
     utility: ["它可教授指令格式、任务行为和示范回答，并常作为偏好对齐前的基础阶段。", "It teaches instruction formats, task behavior, and demonstrated answers and often precedes preference alignment."],
@@ -944,6 +1054,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["instructGpt"],
   }),
   "3:DPO": note({
+    plain: ["不训练打分器，直接用人的偏好数据调模型。比 RLHF 简单，少了一个可能被钻空子的环节。", "Tuning directly on human preference data without training a scorer. Simpler than RLHF, with one fewer component to game."],
     definition: ["直接利用成对偏好数据优化语言模型，使偏好回答相对于被拒回答更可能出现的方法。", "A method that directly optimizes a language model from paired preferences so chosen responses become more likely relative to rejected ones."],
     why: ["传统 RLHF 需要单独训练奖励模型和执行强化学习，DPO 将偏好目标化为更直接的优化问题。", "Traditional RLHF trains a separate reward model and runs reinforcement learning; DPO turns preference fitting into a more direct objective."],
     utility: ["它能以较简单稳定的流程调整回答风格、质量和行为偏好。", "It adjusts response style, quality, and behavioral preferences through a comparatively simple and stable workflow."],
@@ -953,43 +1064,52 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["dpo"],
   }),
   "3:REWARD MODEL": note({
+    plain: ["一个专门给回答打分的模型，替代人来评判。它只是目标的近似，所以模型可能学会钻它的空子。", "A model that scores answers in place of a human judge. It is only an approximation of the goal, so the model may learn to game it."],
     definition: ["根据输入和候选行为估计其符合偏好或目标程度，并输出奖励分数的模型。", "A model that estimates how well an input and candidate behavior match preferences or objectives and outputs a reward score."],
-    why: ["许多行为质量难以写成明确规则，奖励模型把人类比较判断转化为可优化信号。", "Many qualities resist explicit rules; reward models turn human comparative judgments into an optimizable signal."],
+    why: ["许多行为质量难以写成明确规则，奖励模型把人类比较判断转化为可优化信号。当结果可以被程序验证时，直接检查通常比学到的奖励更可靠。", "Many qualities resist explicit rules; reward models turn human comparative judgments into an optimizable signal. Where an outcome can be verified by a program, direct checking is usually more reliable than a learned reward."],
     utility: ["它用于排序候选、训练策略和引导 RLHF，将偏好数据连接到模型更新。", "It ranks candidates, trains policies, and guides RLHF, connecting preference data to model updates."],
     inquiry: ["当奖励只是目标的近似，模型会真正满足意图，还是学会最大化评分器的漏洞？", "When reward is only a proxy for the goal, will a model satisfy the intent or exploit the scorer?"],
     aliases: { zh: ["奖励模型", "偏好模型"], en: ["reward model", "preference model"] },
     deeper: ["6:REWARD HACKING", "3:RLHF"],
-    sources: ["instructGpt", "specificationGaming"],
+    sources: ["instructGpt", "specificationGaming", "verifiableRewards"],
+    reviewedAt: "2026-11-28",
   }),
   "3:DISTILLATION": note({
-    definition: ["训练较小模型去逼近较大教师模型输出或内部行为的模型压缩方法。", "A model-compression method that trains a smaller student model to approximate the outputs or internal behavior of a larger teacher model."],
+    plain: ["让小模型跟着大模型学，把能力搬过去。现在它不只是为了把模型做小，也是前沿模型的常规训练环节。", "Having a smaller model learn from a stronger one to carry the capability across. These days it is not only about shrinking models but a routine step in frontier training."],
+    definition: ["让学生模型学习教师模型输出或内部行为，从而迁移能力的训练方法。教师通常更大，但也可以只是在特定任务上更好。", "A training method that transfers capability by having a student model learn a teacher model\u0027s outputs or internal behavior. The teacher is usually larger, but it may simply be better at the task at hand."],
     why: ["高能力模型部署昂贵，教师产生的软目标可以向较小模型传递部分知识。", "Capable models are expensive to deploy; soft targets from a teacher can transfer some knowledge to a smaller model."],
-    utility: ["它降低推理延迟、内存和成本，使能力更适合本地或高吞吐部署。", "It reduces inference latency, memory, and cost, making capability more suitable for local or high-throughput deployment."],
+    utility: ["它既用于降低推理延迟、内存和成本，也是当前前沿模型后训练中迁移能力的常规环节。", "It reduces inference latency, memory, and cost, and is also a routine step in the post-training of current frontier models for transferring capability."],
     inquiry: ["学生模型复制了教师的哪些能力、偏差和错误，又有哪些少见能力在压缩中消失？", "Which capabilities, biases, and errors does the student copy, and which rare abilities disappear during compression?"],
     aliases: { zh: ["模型蒸馏", "知识蒸馏"], en: ["model distillation", "knowledge distillation"] },
     deeper: ["4:LOCAL LLM"],
     sources: ["distillation"],
+    reviewedAt: "2026-11-28",
   }),
   "3:MIXTURE OF EXPERTS": note({
+    plain: ["模型里养着很多子网络，每次只唤醒其中几个。这样总容量很大，单次计算却不用全开。", "A model holding many subnetworks and waking only a few per input. Total capacity stays large while each pass uses only part of it."],
     definition: ["由多个参数子网络组成，并通过门控机制为每个输入只激活其中一部分的单模型架构。这里的专家路由发生在一个模型内部，区别于生产系统在多个完整模型之间进行的模型路由。", "A single-model architecture with multiple parameter subnetworks and a gating mechanism that activates only a subset for each input. This expert routing occurs inside one model, unlike production model routing across multiple complete models."],
-    why: ["模型可以增加总参数容量而不让每次推理都使用全部计算，但需要学习可靠分配输入。", "A model can increase total parameter capacity without using all computation on every inference, but must learn reliable input routing."],
+    why: ["模型可以增加总参数容量而不让每次推理都使用全部计算，但需要学习可靠分配输入。这一取舍使它成为当前前沿规模模型的常见架构选择。", "A model can increase total parameter capacity without using all computation on every inference, but must learn reliable input routing. That trade-off has made it a common architectural choice at current frontier scale."],
     utility: ["它提升稀疏计算下的模型容量，并允许不同专家对数据模式形成一定专门化。", "It increases model capacity under sparse computation and allows some specialization across data patterns."],
     inquiry: ["路由器如何避免专家负载失衡，并证明所谓专家确实形成了稳定、可解释的专长？", "How can routing avoid expert imbalance and establish that experts develop stable, interpretable specialization?"],
     aliases: { zh: ["混合专家", "专家混合模型", "MoE"], en: ["mixture of experts", "MoE"] },
     deeper: ["1:FOUNDATION MODEL"],
     sources: ["mixtureOfExperts"],
+    reviewedAt: "2026-11-28",
   }),
   "3:SCALING LAW": note({
-    definition: ["描述模型性能或损失随参数、数据和计算规模变化而呈现规律关系的经验定律。", "An empirical law describing regular relationships between model performance or loss and the scale of parameters, data, and computation."],
+    plain: ["投入越多，效果提升得有多快，这件事是有规律的。现在这些规律还要算上回答时额外花的算力。", "There are regularities in how much better things get as you invest more. Those regularities now have to account for the compute spent at answer time too."],
+    definition: ["描述模型性能或损失随参数、数据、训练计算以及回答时所用推理计算变化而呈现规律关系的经验定律。", "An empirical law describing regular relationships between model performance or loss and the scale of parameters, data, training compute, and the inference compute spent when answering."],
     why: ["训练大型模型成本极高，稳定的规模趋势可用于预测资源分配和性能增长。", "Training large models is expensive; regular scaling trends help predict resource allocation and performance growth."],
-    utility: ["它指导模型大小、数据量和计算预算的平衡，并帮助估算扩大训练的回报。", "It guides balance among model size, data, and compute and helps estimate returns from larger training runs."],
+    utility: ["它指导模型大小、数据量与计算预算的平衡，也用于判断该把预算投入训练还是回答时的推理。早期定律与后续研究在最优分配上结论并不一致。", "It guides balance among model size, data, and compute, and informs whether budget is better spent on training or on inference when answering. Early laws and later work disagree on the optimal allocation."],
     inquiry: ["连续的平均损失趋势能否预测新能力、安全性质和现实任务中的非连续变化？", "Can smooth average-loss trends predict new capabilities, safety properties, and discontinuous changes in real tasks?"],
     aliases: { zh: ["规模定律", "缩放定律"], en: ["scaling law", "neural scaling law"] },
     deeper: ["1:FOUNDATION MODEL"],
-    sources: ["scalingLaws"],
+    sources: ["scalingLaws", "chinchilla"],
+    reviewedAt: "2026-11-28",
   }),
 
   "4:DATA PIPELINE": note({
+    plain: ["数据从采集到可用之间的那条流水线。它悄悄坏掉时，模型表现下降，但看起来像模型的问题。", "The line that carries data from collection to usable form. When it quietly breaks, performance drops and it looks like the model's fault."],
     definition: ["从数据采集、清洗、转换和标注到版本化与交付的连续处理流程。", "The continuous process that moves data through collection, cleaning, transformation, labeling, versioning, and delivery."],
     why: ["数据集不是静态文件；生产模型依赖能够重复生成、追踪和更新数据的系统。", "A dataset is not merely a static file; production models depend on systems that reproducibly create, trace, and update data."],
     utility: ["它自动执行质量检查、格式转换、数据切分和血缘记录，为训练与评测提供一致输入。", "It automates quality checks, format conversion, splits, and lineage records to provide consistent inputs for training and evaluation."],
@@ -999,6 +1119,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["datasheets", "nistAiRmf"],
   }),
   "4:TRAINING SET": note({
+    plain: ["用来学的那部分数据。模型在这上面的分数再高也不说明什么，因为它见过。", "The portion used for learning. A high score here proves little, because the model has already seen it."],
     definition: ["用于拟合模型参数、直接参与学习过程的数据子集。", "The subset of data used to fit model parameters and directly participate in learning."],
     why: ["模型能力与偏差主要从训练样本和目标中形成，因此必须与验证和最终测试分开。", "Model capabilities and biases are formed mainly from training examples and objectives, so this data must be separated from validation and final testing."],
     utility: ["它为优化提供样本，并允许通过采样、增广和权重设计调整模型学习重点。", "It supplies examples for optimization and allows sampling, augmentation, and weighting to shape what the model learns."],
@@ -1008,6 +1129,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["datasheets", "statisticalLearning"],
   }),
   "4:VALIDATION SET": note({
+    plain: ["调参时用来试的那部分。反复在它上面挑选，等于偷偷把它也学进去了。", "The portion used while tuning. Select against it enough times and you have quietly learned it too."],
     definition: ["在训练开发阶段用于选择模型、调整超参数和决定停止训练的数据子集。", "The data subset used during development to select models, tune hyperparameters, and decide when to stop training."],
     why: ["只观察训练误差无法判断对未见数据的表现，需要独立样本指导开发选择。", "Training error alone cannot show performance on unseen data; independent examples must guide development choices."],
     utility: ["它用于模型比较、阈值设定、早停和配置选择，同时保护测试集免受反复调参。", "It supports model comparison, threshold setting, early stopping, and configuration selection while protecting the test set from iterative tuning."],
@@ -1017,6 +1139,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "datasheets"],
   }),
   "4:TEST SET": note({
+    plain: ["最后考一次用的数据，考完就不该再改模型。看过答案再调参，分数就失去意义了。", "The data for the final exam, after which the model should not change. Tune after seeing the answers and the score stops meaning anything."],
     definition: ["在模型和配置确定后，用于独立估计最终泛化表现的数据子集。", "The data subset used after model and configuration choices are fixed to independently estimate final generalization performance."],
     why: ["开发过程会逐渐适应已见评测，最终判断需要一组未参与选择的保留数据。", "Development gradually adapts to seen evaluations, so final judgment needs held-out data not used for selection."],
     utility: ["它提供相对无偏的模型比较与发布依据，并揭示对未见样本的预期表现。", "It provides a comparatively unbiased basis for model comparison and release and estimates performance on unseen examples."],
@@ -1026,6 +1149,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "modelCards"],
   }),
   "4:BENCHMARK": note({
+    plain: ["公开的统一考卷，方便横向比较。但题目一旦流传开，就会被当成复习材料，分数随之虚高。", "A shared public exam that makes comparison possible. Once the questions circulate they become revision material, and scores inflate."],
     definition: ["用统一数据、任务和指标比较模型或系统表现的标准化评测集合。", "A standardized evaluation suite with shared data, tasks, and metrics for comparing models or systems."],
     why: ["没有共同条件的结果无法直接比较，基准把能力主张转换为可重复测量。", "Results without common conditions are not directly comparable; benchmarks turn capability claims into repeatable measurements."],
     utility: ["它用于研究进展比较、模型选择和能力画像，并帮助团队发现特定任务差距。", "It supports research comparison, model selection, and capability profiles and helps teams locate task-specific gaps."],
@@ -1035,6 +1159,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["modelCards", "nistAiRmf"],
   }),
   "4:OFFLINE EVAL": note({
+    plain: ["上线前用存好的数据测一遍。便宜、可重复，但测不出真实用户会怎么用。", "Testing against stored data before release. Cheap and repeatable, but it cannot tell you how real users will behave."],
     definition: ["在受控数据和固定测试流程中、脱离真实在线用户流量执行的系统评估。", "System evaluation performed on controlled data and fixed procedures outside live user traffic."],
     why: ["上线前需要低风险、可重复地发现回归和比较方案，但模拟环境不能覆盖全部真实行为。", "Before launch, regressions and alternatives need low-risk repeatable testing, though simulated settings cannot cover all real behavior."],
     utility: ["它支持自动回归测试、模型筛选、安全红队和针对已知失败场景的批量检查。", "It supports automated regression tests, model screening, safety red-teaming, and batch checks of known failure cases."],
@@ -1044,6 +1169,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["modelCards", "nistAiRmf"],
   }),
   "4:ONLINE EVAL": note({
+    plain: ["上线后看真实使用情况。唯一能看到真相的地方，代价是出问题时已经有人受影响了。", "Watching real usage after release. The only place the truth shows up, at the cost that problems have already reached someone."],
     definition: ["在真实或近真实运行流量中，根据用户行为和系统结果评估方案表现的方法。", "A method that evaluates a system under live or near-live traffic using user behavior and operational outcomes."],
     why: ["真实输入、交互和环境会暴露离线数据无法模拟的价值与失败。", "Real inputs, interactions, and environments reveal value and failures that offline data cannot simulate."],
     utility: ["它用于观察实际成功率、满意度、业务指标和异常，并验证离线改进能否转化为现实收益。", "It measures real success, satisfaction, business outcomes, and anomalies and tests whether offline gains translate into value."],
@@ -1053,6 +1179,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["onlineExperiments", "nistAiRmf"],
   }),
   "4:A/B TEST": note({
+    plain: ["把用户分两组，一组用新版一组用旧版，比结果。它能看出差别，但看不出为什么。", "Split users into two groups, old version and new, then compare. It shows you the difference, not the reason for it."],
     definition: ["将用户或请求随机分配到两个或多个方案，以比较结果差异的受控在线实验。", "A controlled online experiment that randomly assigns users or requests to alternatives and compares their outcomes."],
     why: ["发布前后指标变化可能由时间和用户构成造成，随机对照有助于识别方案本身的影响。", "Metric changes around a release may come from time or user composition; randomization helps isolate the effect of the alternative."],
     utility: ["它用于比较模型、提示和产品流程，估计改动对真实行为与业务指标的因果影响。", "It compares models, prompts, and product flows and estimates causal effects on real behavior and business metrics."],
@@ -1062,6 +1189,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["onlineExperiments", "causalInference"],
   }),
   "4:TELEMETRY": note({
+    plain: ["系统自己上报的运行数据。没有它，线上出问题你只能靠猜。", "Operational data the system reports about itself. Without it, you are guessing when something breaks in production."],
     definition: ["系统运行时自动产生并传输的日志、指标、追踪和事件等观测数据。", "Operational observation data automatically produced and exported by a system, including logs, metrics, traces, and events."],
     why: ["生产系统内部过程不可直接看到，必须通过结构化信号重建发生了什么。", "Internal production behavior is not directly visible; structured signals are needed to reconstruct what happened."],
     utility: ["它为监控、故障诊断、性能分析和审计提供统一的运行证据。", "It provides operational evidence for monitoring, diagnosis, performance analysis, and auditing."],
@@ -1071,6 +1199,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["openTelemetry"],
   }),
   "4:TRACING": note({
+    plain: ["把一次请求经过的每个环节串起来看。查慢在哪、错在哪，靠的就是这个。", "Following one request through every stage it passed. This is how you find where it got slow or went wrong."],
     definition: ["记录一次请求或任务跨组件、模型和工具传播过程及时间关系的可观测方法。", "An observability method that records how a request or task propagates across components, models, and tools over time."],
     why: ["复杂 AI 请求会跨越多个步骤，单条日志无法说明延迟、错误和上下文从何处传递。", "Complex AI requests cross many steps; individual logs cannot explain where latency, errors, and context propagated."],
     utility: ["它帮助定位慢步骤、失败工具、重试链和模型调用，并还原一次任务的完整路径。", "It locates slow steps, failed tools, retry chains, and model calls and reconstructs a task's full path."],
@@ -1080,15 +1209,18 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["openTelemetry"],
   }),
   "4:LATENCY": note({
+    plain: ["从你问到它开始答之间的那段等待。模型再聪明，等太久也没人用。", "The wait between your question and the start of its answer. However clever the model, nobody waits forever."],
     definition: ["从请求发出到系统开始或完成响应所经历的时间。", "The elapsed time from issuing a request until a system begins or completes its response."],
     why: ["模型有能力完成任务并不意味着响应足够及时，交互和控制系统尤其受等待时间限制。", "A model being capable of a task does not mean it responds in time; interactive and control systems are especially latency-sensitive."],
     utility: ["延迟指标用于容量设计、模型选择、缓存和路由，并直接影响交互流畅度。", "Latency metrics guide capacity planning, model choice, caching, and routing and directly affect interaction quality."],
     inquiry: ["缩短平均响应时间时，尾部慢请求和输出质量会不会被隐藏在单一数字后面？", "When average response time falls, are slow tail requests and output quality hidden behind one number?"],
     aliases: { zh: ["延迟", "响应时间", "时延"], en: ["latency", "response time"] },
     deeper: ["2:INFERENCE", "4:CACHING", "4:MODEL ROUTING"],
-    sources: ["openTelemetry", "scalingLaws"],
+    sources: ["openTelemetry"],
+    reviewedAt: "2026-11-28",
   }),
   "4:THROUGHPUT": note({
+    plain: ["单位时间能服务多少请求。它和延迟经常互相冲突，要在设计上取舍。", "How many requests can be served per unit of time. It often conflicts with latency, so the design has to choose."],
     definition: ["系统在单位时间内能够处理的请求、词元或任务数量。", "The number of requests, tokens, or tasks a system can process per unit time."],
     why: ["单次请求够快不代表系统能承受并发使用，生产能力还取决于总体处理速率。", "One request being fast does not mean a system handles concurrent use; production capacity also depends on aggregate processing rate."],
     utility: ["它用于容量规划、批处理、扩缩容和成本估算，并帮助发现资源瓶颈。", "It supports capacity planning, batching, scaling, and cost estimation and helps locate resource bottlenecks."],
@@ -1098,34 +1230,41 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["openTelemetry"],
   }),
   "4:TOKEN COST": note({
+    plain: ["按量计费的那笔钱。单次很便宜，但长上下文、多轮推理和高流量会把它累成主要约束。", "The usage-based bill. Tiny per call, but long context, multi-step reasoning and high traffic compound it into a main constraint."],
     definition: ["模型处理输入与生成输出词元所消耗的计算资源或按量计费成本。", "The computational resource or usage-based charge incurred when a model processes input and generates output tokens."],
     why: ["长上下文、多轮推理和高流量会把单次微小消耗累积为重要的系统约束。", "Long context, multi-step reasoning, and high traffic turn small per-call usage into a major system constraint."],
     utility: ["它帮助估算产品单位经济、控制上下文、选择模型并决定缓存和路由策略。", "It helps estimate unit economics, control context, choose models, and decide caching and routing strategies."],
     inquiry: ["减少词元消耗时，哪些上下文和推理步骤可以安全压缩，哪些会直接损害结果？", "When reducing token use, which context and reasoning steps can be safely compressed and which directly damage results?"],
     aliases: { zh: ["词元成本", "Token 成本", "模型调用成本"], en: ["token cost", "inference token cost"] },
     deeper: ["2:INFERENCE", "4:CACHING", "4:MODEL ROUTING"],
-    sources: ["contextEngineering", "scalingLaws"],
+    sources: ["contextEngineering"],
+    reviewedAt: "2026-11-28",
   }),
   "4:CACHING": note({
+    plain: ["把算过的结果存下来复用，省时间也省钱。风险是数据或权限变了之后，旧结果还在被端出来。", "Storing computed results for reuse to save time and money. The risk is serving stale results after the data or permissions changed."],
     definition: ["保存可复用的输入处理、中间状态或结果，以避免重复计算的系统技术。", "A system technique that stores reusable input processing, intermediate state, or results to avoid repeated computation."],
     why: ["许多请求共享提示前缀、检索结果或相同答案，重复推理会浪费时间和资源。", "Many requests share prompt prefixes, retrieval results, or answers, making repeated inference waste time and resources."],
     utility: ["缓存可降低延迟与词元成本，提高吞吐，并在高频请求中减少模型调用。", "Caching reduces latency and token cost, improves throughput, and avoids model calls for repeated requests."],
     inquiry: ["模型、数据或权限变化后，如何确认旧缓存仍然正确且没有向错误用户泄露内容？", "After models, data, or permissions change, how can old cache entries remain correct and avoid leaking content across users?"],
     aliases: { zh: ["缓存", "结果缓存", "提示缓存"], en: ["caching", "result cache", "prompt caching"] },
     deeper: ["4:LATENCY", "4:TOKEN COST"],
-    sources: ["openTelemetry", "contextEngineering"],
+    sources: ["contextEngineering"],
+    reviewedAt: "2026-11-28",
   }),
   "4:MODEL ROUTING": note({
+    plain: ["简单的问题交给便宜模型，难的升级给强模型。省钱的前提是，调用前就能判断难不难。", "Send easy requests to a cheap model and escalate hard ones. The saving depends on judging difficulty before you run anything."],
     definition: ["根据请求特征、质量要求、成本或风险，在多个完整模型及其执行路径之间进行选择的系统机制。它区别于混合专家模型内部对专家子模块的门控。", "A system mechanism that selects among multiple complete models and their execution paths based on request characteristics, quality requirements, cost, or risk. It differs from gating expert subnetworks inside a mixture-of-experts model."],
     why: ["单一模型难以同时在能力、速度和成本上最优，不同请求也不需要相同资源。", "No single model is optimal for capability, speed, and cost, and different requests do not need identical resources."],
     utility: ["它可把简单任务送往轻量模型、复杂任务升级到强模型，并结合降级与负载策略。", "It sends simple tasks to lightweight models, escalates complex work to stronger ones, and incorporates fallback and load policies."],
     inquiry: ["路由器如何在调用前判断任务难度，而不把最需要强模型的少见请求错误降级？", "How can a router judge difficulty before execution without downgrading rare requests that most need a stronger model?"],
     aliases: { zh: ["模型路由", "模型选择器"], en: ["model routing", "model router"] },
     deeper: ["4:FALLBACK", "4:LATENCY", "4:TOKEN COST"],
-    sources: ["mixtureOfExperts", "nistAiRmf"],
+    sources: ["nistAiRmf"],
+    reviewedAt: "2026-11-28",
     status: "authorial",
   }),
   "4:FALLBACK": note({
+    plain: ["主路径失败时的备用方案：换模型、给缓存、或者老实说现在不行。没有它，一次故障就是全线崩。", "A backup for when the main path fails: another model, a cached answer, or an honest refusal. Without one, a single failure takes everything down."],
     definition: ["当首选模型、工具或路径失败时，切换到替代方案或较安全状态的恢复机制。", "A recovery mechanism that switches to an alternative model, tool, path, or safer state when the preferred option fails."],
     why: ["生产依赖会超时、不可用或返回低质量结果，系统需要预先定义可接受的退化行为。", "Production dependencies time out, become unavailable, or return poor results, so acceptable degraded behavior must be predefined."],
     utility: ["它可切换备用模型、返回缓存结果、缩小功能、请求人工处理或安全拒绝。", "It can switch models, return cached results, reduce functionality, request human handling, or refuse safely."],
@@ -1135,6 +1274,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistAiRmf", "aiSafety"],
   }),
   "4:SANDBOX": note({
+    plain: ["把模型的操作关在一个隔离环境里，让它出错也伤不到真实系统。给它工具之前先给它围栏。", "Penning the model's actions inside an isolated environment so mistakes cannot reach real systems. Build the fence before handing over the tools."],
     definition: ["把代码或智能体动作限制在隔离环境和明确资源边界内的执行机制。", "An execution mechanism that confines code or agent actions to an isolated environment with explicit resource boundaries."],
     why: ["模型生成的操作可能出错或被恶意输入操纵，直接访问真实系统会放大后果。", "Model-generated operations can fail or be manipulated by malicious input; direct access to real systems magnifies consequences."],
     utility: ["沙箱限制文件、网络、进程和凭证访问，让不可信代码可以在较小影响范围内运行。", "A sandbox limits file, network, process, and credential access so untrusted code runs within a smaller blast radius."],
@@ -1144,6 +1284,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistGenAi", "aiSafety"],
   }),
   "4:PERMISSION": note({
+    plain: ["规定它能动什么、不能动什么。能力越强，这件事越重要，因为它犯错的范围也越大。", "Defining what it may and may not touch. The more capable it is, the more this matters, because the reach of its mistakes grows too."],
     definition: ["规定用户、模型或工具可以访问哪些资源并执行哪些操作的授权规则。", "Authorization rules that determine which resources and operations a user, model, or tool may access."],
     why: ["智能体能够提出行动不代表它应被允许执行，能力必须受到身份、范围和时机限制。", "An agent being able to propose an action does not mean it should execute it; capability must be bounded by identity, scope, and timing."],
     utility: ["权限可限制数据读取、文件修改、支付和外部通信，并对高风险操作要求确认。", "Permissions constrain data access, file changes, payments, and external communication and can require confirmation for high-risk actions."],
@@ -1154,6 +1295,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "5:SIGNAL": note({
+    plain: ["传感器送回来的那串读数。里面既有真实变化，也混着噪声。", "The stream of readings a sensor sends back. Real change and noise arrive mixed together."],
     definition: ["随时间、空间或其他变量变化并承载关于对象或过程信息的可测量量。", "A measurable quantity that varies over time, space, or another dimension and carries information about an object or process."],
     why: ["现实状态必须先以信号形式进入计算系统，系统看到的从来不是环境本身。", "Real state must first enter a computational system as signals; the system never observes the environment itself."],
     utility: ["信号可被采样、过滤、组合和分析，为感知、估计与控制提供输入。", "Signals can be sampled, filtered, combined, and analyzed to support perception, estimation, and control."],
@@ -1163,15 +1305,18 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["shannon", "kalman"],
   }),
   "5:MEASUREMENT": note({
+    plain: ["把现实变成数字的那道手续。每个数字都带着精度、量程和误差，没有哪个是纯净的。", "The procedure that turns reality into numbers. Every number carries a precision, a range and an error; none is pristine."],
     definition: ["按照定义的尺度与过程，把现实属性转化为数值或类别观测的活动。", "The act of converting a real-world property into a numerical or categorical observation under a defined scale and procedure."],
     why: ["模型依赖数据，但每个数据点都来自具有精度、范围和误差的测量过程。", "Models depend on data, but every data point comes from a measurement process with precision, range, and error."],
-    utility: ["它把温度、位置、速度、质量或行为转成可用于估计、比较和控制的证据。", "It turns temperature, position, speed, quality, or behavior into evidence for estimation, comparison, and control."],
+    utility: ["它把温度、位置、速度、质量或行为转成可用于估计、比较和控制的证据。", "It turns temperature, position, speed, mass, or behavior into evidence for estimation, comparison, and control."],
     inquiry: ["指标可以稳定测量时，它测到的是目标本身，还是仅仅一个方便量化的代理？", "When a metric is measured reliably, does it capture the target itself or only a convenient proxy?"],
     aliases: { zh: ["测量", "度量", "观测"], en: ["measurement", "measurement process"] },
     deeper: ["5:SENSOR", "5:NOISE"],
     sources: ["kalman", "nistAiRmf"],
+    reviewedAt: "2026-11-28",
   }),
   "5:NOISE": note({
+    plain: ["读数里那部分不代表真实变化的抖动。分不清噪声和信号，系统就会对假动静做出反应。", "The jitter in a reading that does not correspond to real change. Confuse it with signal and the system reacts to things that never happened."],
     definition: ["观测或信号中与目标信息无关、使结果产生随机或系统偏差的扰动。", "A disturbance in observations or signals that is unrelated to the target information and introduces random or systematic error."],
     why: ["现实感知无法完全精确，系统必须在不干净的输入中区分结构与扰动。", "Real-world sensing is never perfectly precise; systems must distinguish structure from disturbance in imperfect input."],
     utility: ["理解噪声有助于设计过滤、传感器融合、误差范围和对异常输入的稳健处理。", "Understanding noise guides filtering, sensor fusion, error bounds, and robust handling of anomalous input."],
@@ -1181,6 +1326,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["shannon", "kalman"],
   }),
   "5:PERCEPTION": note({
+    plain: ["把原始读数解释成有意义的东西：这是一辆车，那是一面墙。解释错了，后面每一步都错。", "Turning raw readings into something meaningful: that is a car, that is a wall. Get the interpretation wrong and every later step inherits it."],
     definition: ["从感官或传感器数据中识别对象、属性、事件与关系，形成可行动信息的过程。", "The process of extracting objects, properties, events, and relations from sensory data to form actionable information."],
     why: ["原始信号只有被组织成关于环境的结构，才能进入状态估计与决策。", "Raw signals must be organized into environmental structure before they can support state estimation and decisions."],
     utility: ["它支撑视觉识别、语音理解、机器人导航和对环境变化的检测。", "It supports visual recognition, speech understanding, robotic navigation, and detection of environmental change."],
@@ -1190,6 +1336,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["deepLearning", "cognitiveScience"],
   }),
   "5:SENSOR FUSION": note({
+    plain: ["把多个传感器的信息合起来用，互相补盲区。前提是它们说法不一致时，你知道该信谁。", "Combining several sensors so they cover each other's blind spots. It only works if you know which to trust when they disagree."],
     definition: ["综合多个传感器或信息源，以获得比单一来源更完整、准确或稳健估计的方法。", "A method that combines multiple sensors or information sources to obtain an estimate more complete, accurate, or robust than any single source."],
     why: ["不同传感器具有互补范围与误差，把它们结合可以减少盲区但也会传播冲突。", "Different sensors have complementary coverage and errors; combining them can reduce blind spots but also propagate conflicts."],
     utility: ["它用于定位、自动驾驶、机器人和多模态感知，并在部分信号失效时保持状态估计。", "It supports localization, autonomous driving, robotics, and multimodal perception and can preserve estimation when some signals fail."],
@@ -1199,6 +1346,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["kalman", "control"],
   }),
   "5:STATE": note({
+    plain: ["系统此刻的真实情况。它通常不能被直接看到，只能从观测里推断。", "What is actually true of the system right now. Usually you cannot see it directly, only infer it from observations."],
     definition: ["在某一时刻足以描述系统当前条件并预测其后续演化的一组真实变量。真实隐藏状态可能无法直接观测；状态估计得到的是关于它的估计值或信念分布，二者不能等同。", "A set of real variables sufficient at a given time to describe a system's current condition and predict its subsequent evolution. The true hidden state may not be directly observable; state estimation yields an estimate or belief distribution about it, not the state itself."],
     why: ["行动需要压缩过去信息为对当前有用的表示，而真实状态通常不能直接观察。", "Action requires compressing past information into a useful description of the present, while true state is rarely directly observable."],
     utility: ["状态让预测、规划和控制共享同一动态描述，并可随新观测持续更新。", "State gives prediction, planning, and control a shared dynamic description that can be updated with new observations."],
@@ -1208,6 +1356,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "kalman"],
   }),
   "5:ENVIRONMENT": note({
+    plain: ["系统之外、会影响结果的那一切。它不会配合你的假设，也不会保持不变。", "Everything outside the system that affects the outcome. It will not cooperate with your assumptions, and it will not hold still."],
     definition: ["系统之外但与其观测、行动和结果相互作用的物理、数字或社会条件。", "The physical, digital, or social conditions outside a system that interact with its observations, actions, and outcomes."],
     why: ["AI 的表现不是封闭属性；输入分布、其他行动者和现实约束共同决定结果。", "AI performance is not a closed property; input distributions, other actors, and real constraints jointly determine outcomes."],
     utility: ["明确环境有助于规定部署边界、建模外部变量并测试系统在变化条件下的行为。", "Defining the environment clarifies deployment boundaries, external variables, and tests under changing conditions."],
@@ -1217,6 +1366,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning", "nistAiRmf"],
   }),
   "5:DYNAMICS": note({
+    plain: ["事情随时间怎么演变的规律。知道它，才能预判下一步，而不是等结果出来再反应。", "The rules by which things change over time. Knowing them lets you anticipate instead of reacting after the fact."],
     definition: ["描述系统状态如何随时间以及在输入或扰动作用下变化的规律。", "The rules describing how a system's state changes over time under inputs and disturbances."],
     why: ["静态识别不足以指导行动，系统必须知道当前选择会怎样改变未来状态。", "Static recognition is insufficient for action; a system must know how current choices change future state."],
     utility: ["动力学模型用于预测、模拟、规划和控制，并揭示稳定、振荡与累积效应。", "Dynamics models support prediction, simulation, planning, and control and reveal stability, oscillation, and cumulative effects."],
@@ -1226,6 +1376,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "worldModels"],
   }),
   "5:SYSTEM ID": note({
+    plain: ["从观测数据里反推系统的运行规律。数据里没有激发出来的行为，就识别不出来。", "Working out a system's rules from observed data. Behaviour the data never excited cannot be identified."],
     definition: ["根据系统的输入与输出数据估计其动态模型或参数的方法。它得到的是对动力学的模型化描述，而不是产生现实系统本身的动力学。", "A method for estimating a system's dynamic model or parameters from input-output data. It yields a model-based description of the dynamics rather than producing the real system's dynamics."],
     why: ["现实系统的完整方程常常未知，需要通过受控激励和观测反推其行为规律。", "Complete equations for real systems are often unknown, so behavior must be inferred from controlled excitation and observation."],
     utility: ["它用于建立预测与控制模型、校准仿真，并发现设备或过程随时间发生的变化。", "It builds predictive and control models, calibrates simulations, and detects changes in equipment or processes over time."],
@@ -1235,24 +1386,29 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "kalman"],
   }),
   "5:OBSERVABILITY": note({
+    plain: ["只看外面的仪表，能不能判断里面出了什么事。有些故障在现有传感器下根本留不下痕迹。", "Looking only at the gauges, can you tell what is happening inside? Some faults leave no trace in the sensors you have."],
     definition: ["在给定模型和传感器下，系统内部状态能否从一段输入与输出中被推断的性质。", "The property that internal state can be inferred from a history of inputs and outputs under a given model and sensor arrangement."],
     why: ["估计算法无法恢复观测中根本没有留下可区分痕迹的状态。", "An estimator cannot recover state that leaves no distinguishable trace in available observations."],
-    utility: ["它指导传感器布置、状态估计与诊断，并在部署前揭示不可见的内部变化。", "It guides sensor placement, state estimation, and diagnosis and reveals hidden changes that cannot be seen before deployment."],
+    utility: ["它指导传感器布置、状态估计与诊断，并在部署前揭示不可见的内部变化。", "It guides sensor placement, state estimation, and diagnosis, and reveals before deployment which internal changes would be invisible."],
     inquiry: ["系统虽然在数学上可观测，现实噪声和有限时间会不会仍使关键状态无法可靠恢复？", "Even when a system is mathematically observable, can noise and finite time still make key state unrecoverable in practice?"],
     aliases: { zh: ["可观测性", "系统可观测性"], en: ["observability", "system observability"] },
     deeper: ["5:STATE ESTIMATION", "7:CONTROL THEORY", "8:OBSERVABILITY"],
-    sources: ["kalman", "control"],
+    sources: ["kalmanControlTheory", "control"],
+    reviewedAt: "2026-11-28",
   }),
   "5:CONTROLLABILITY": note({
+    plain: ["就算知道自己在哪，手上的控制手段够不够把系统推到想去的地方。知道和做到是两回事。", "Even knowing where you are, do you have enough authority to move the system where you want it? Knowing and being able are different."],
     definition: ["在给定动力学和执行通道下，系统状态能否通过允许输入到达目标的性质。", "The property that a system's state can be driven to a target through allowed inputs under given dynamics and actuation."],
     why: ["系统即使知道自己在哪里，也可能缺少足够输入能力去改变关键状态。", "Even if a system knows where it is, it may lack sufficient input authority to change important state."],
     utility: ["它帮助判断目标是否可达、需要哪些执行器，并指导控制器与安全边界设计。", "It determines whether goals are reachable, which actuators are needed, and how controllers and safety boundaries should be designed."],
     inquiry: ["目标理论上可达时，现实中的能量、时间和权限限制是否让它实际上不可控？", "When a target is reachable in theory, do energy, time, and permission constraints make it uncontrollable in practice?"],
     aliases: { zh: ["可控性", "系统可控性"], en: ["controllability", "system controllability"] },
     deeper: ["5:CONTROL", "7:CONTROL THEORY", "8:CONTROLLABILITY"],
-    sources: ["control", "kalman"],
+    sources: ["control", "kalmanControlTheory"],
+    reviewedAt: "2026-11-28",
   }),
   "5:PLANNING": note({
+    plain: ["为达成目标排出一串动作。计划赶不上变化，所以通常得边走边改。", "Laying out a sequence of actions toward a goal. Reality outruns plans, so you usually revise as you go."],
     definition: ["根据目标、预测和约束构造一系列未来行动，以提高达到目标可能性的过程。", "The process of constructing a sequence of future actions from goals, predictions, and constraints to improve the chance of reaching a target."],
     why: ["复杂目标通常无法由一次动作完成，需要比较行动顺序及其累积后果。", "Complex goals rarely follow from one action; sequences and their cumulative consequences must be compared."],
     utility: ["它用于机器人路径、资源安排、智能体任务分解和长程决策。", "It supports robot paths, resource scheduling, agent task decomposition, and long-horizon decisions."],
@@ -1262,6 +1418,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning", "worldModels"],
   }),
   "5:OBJECTIVE": note({
+    plain: ["你让系统去最大化的那个数。写错了它就会认真地把错事做到极致。", "The number you told the system to maximise. State it wrong and it will diligently perfect the wrong thing."],
     definition: ["用来规定系统要最大化、最小化或满足何种结果的形式化目标。", "A formal specification of the result a system should maximize, minimize, or satisfy."],
     why: ["优化过程只能追随被表达的目标，真实意图若没有进入目标就不会自动被照顾。", "Optimization follows the objective that is expressed; real intentions omitted from it are not automatically protected."],
     utility: ["目标函数让训练、规划和控制能够比较方案，并把偏好转为可计算选择。", "Objectives let training, planning, and control compare alternatives and turn preferences into computable choices."],
@@ -1271,6 +1428,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning", "specificationGaming"],
   }),
   "5:REWARD": note({
+    plain: ["告诉系统这一步做得好不好的信号。它只会追这个信号，不会追你心里真正想要的。", "The signal telling the system whether a step was good. It chases that signal, not what you actually meant."],
     definition: ["对状态、行动或结果给出的数值反馈，用于评价行为并指导策略学习。", "A numerical feedback signal assigned to states, actions, or outcomes to evaluate behavior and guide policy learning."],
     why: ["长期目标难以直接监督每一步，奖励把结果质量转化为能够累积和优化的信号。", "Long-term goals cannot always supervise every step directly; reward turns outcome quality into a signal that can be accumulated and optimized."],
     utility: ["它用于强化学习、行为选择和策略比较，并可表达收益、成本与惩罚。", "It supports reinforcement learning, action selection, and policy comparison and can encode benefit, cost, and penalty."],
@@ -1280,6 +1438,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning", "specificationGaming"],
   }),
   "5:POLICY": note({
+    plain: ["在什么情况下该做什么的那套策略。它是训练的产物，也是系统行为的直接来源。", "The rule for what to do in each situation. It is what training produces and what directly drives behaviour."],
     definition: ["把当前状态或观测映射为行动选择或行动概率的决策规则。", "A decision rule that maps current state or observations to an action or distribution over actions."],
     why: ["模型必须把关于环境与目标的信息转化为在每种情况下实际采取什么行动。", "A model must translate information about environment and objectives into what action to take in each situation."],
     utility: ["策略用于强化学习、机器人与自主系统，可通过优化奖励或模仿示范获得。", "Policies are used in reinforcement learning, robotics, and autonomous systems and can be learned by reward optimization or imitation."],
@@ -1289,6 +1448,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning"],
   }),
   "5:ACTION": note({
+    plain: ["系统真正做出去的那一下。到这一步，后果就落在现实里了，不再只是输出。", "The thing the system actually does. From here the consequences land in the world, not just in an output."],
     definition: ["系统依据决策对数字环境、物理环境或其他主体施加的具体操作。", "A concrete operation through which a system affects a digital or physical environment or another actor following a decision."],
     why: ["输出成为行动后会改变真实状态，错误不再只是文字问题并可能产生不可逆后果。", "Once output becomes action it changes real state; errors are no longer merely textual and may be irreversible."],
     utility: ["行动使系统能够调用服务、修改数据、移动设备和完成目标，并产生后续反馈。", "Action lets systems call services, change data, move devices, complete goals, and generate subsequent feedback."],
@@ -1298,6 +1458,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["reinforcementLearning", "aiSafety"],
   }),
   "5:FEEDBACK": note({
+    plain: ["把结果送回来影响下一步。有了它系统才能纠错，但接错了也会把小偏差放大成震荡。", "Routing the result back to shape the next step. It lets a system correct itself; wired wrong, it amplifies a small error into oscillation."],
     definition: ["把系统行动造成的结果重新作为输入，用来比较目标并调整后续行为的信息。", "Information that returns the consequences of system action as input so outcomes can be compared with goals and later behavior adjusted."],
     why: ["没有结果回传，系统无法知道行动是否有效，也不能纠正模型与现实之间的偏差。", "Without returned outcomes, a system cannot know whether action worked or correct mismatch between model and reality."],
     utility: ["反馈支持误差修正、适应扰动、持续学习和人工监督，是闭环系统的关键部分。", "Feedback supports error correction, disturbance adaptation, continual learning, and human oversight and is central to closed-loop systems."],
@@ -1307,6 +1468,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "cybernetics"],
   }),
   "5:POMDP": note({
+    plain: ["看不全情况下怎么做决策的数学框架。它承认你不知道全部真相，只能带着概率行动。", "A mathematical framework for deciding when you cannot see everything. It accepts that you do not know the full truth and must act on probabilities."],
     definition: ["在无法直接观察完整状态时，以概率信念表示未知状态并选择行动的序贯决策模型。", "A sequential decision model that represents uncertain hidden state with probabilistic beliefs and chooses actions under partial observability."],
     why: ["现实决策通常只能看到含噪线索，行动还会影响未来能够获得的信息。", "Real decisions usually observe only noisy clues, and actions also affect what information becomes available later."],
     utility: ["它用于机器人、诊断和交互决策，统一表示状态不确定性、行动、观测和长期奖励。", "It supports robotics, diagnosis, and interactive decisions by unifying hidden state, actions, observations, and long-term reward."],
@@ -1316,6 +1478,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["pomdp", "reinforcementLearning"],
   }),
   "5:REAL-TIME": note({
+    plain: ["必须在规定时间内给出结果，晚了就等于错了。控制系统里，慢一点和算错一样危险。", "The answer has to arrive within a deadline; late counts as wrong. In control, being slow is as dangerous as being incorrect."],
     definition: ["系统必须在由任务规定的时间期限内完成感知、计算和响应的运行要求。", "An operational requirement that sensing, computation, and response complete within deadlines defined by the task."],
     why: ["现实环境会继续变化，晚到的正确结果可能已经无法使用或造成控制失稳。", "The environment keeps changing, so a correct result that arrives late may be useless or destabilizing."],
     utility: ["它指导延迟上界、调度、边缘部署和降级策略，适用于控制、交易和互动系统。", "It guides latency bounds, scheduling, edge deployment, and fallback in control, trading, and interactive systems."],
@@ -1325,6 +1488,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control", "openTelemetry"],
   }),
   "5:HUMAN OVERRIDE": note({
+    plain: ["人能随时接管、叫停。它存在的意义不是模型不行，而是后果由人承担。", "A person can take over or stop it at any time. It exists not because the model is weak but because the consequences are borne by people."],
     definition: ["允许授权人员暂停、取消或替代自动系统决定与行动的接管机制。", "A takeover mechanism that lets authorized people pause, cancel, or replace an automated system's decisions and actions."],
     why: ["自动系统会遇到未知情况和高后果错误，人必须保留改变运行状态的实际通道。", "Automated systems encounter unknown situations and high-consequence errors; people need a real channel to alter operation."],
     utility: ["它用于紧急停止、审批关键动作、切换手动模式和处理模型无法可靠判断的例外。", "It supports emergency stops, approval of critical actions, manual mode, and exceptions the model cannot judge reliably."],
@@ -1334,6 +1498,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistAiRmf", "humanCenteredDesign"],
   }),
   "5:FAIL-SAFE": note({
+    plain: ["出问题时自动退到安全状态，比如断电刹车。它假设故障一定会发生，只问那时候会怎样。", "On failure, fall back to a safe state, such as brakes that engage when power is lost. It assumes failure will happen and asks what then."],
     definition: ["系统发生故障、失去信号或超出控制时，自动进入预先定义的较安全状态的设计。", "A design that moves a system into a predefined safer state when it fails, loses signals, or exceeds control."],
     why: ["不能假设所有故障都能被预防，系统还必须限制故障发生后的最大后果。", "Not every failure can be prevented, so a system must also bound the consequences after failure occurs."],
     utility: ["它可触发停机、断开执行器、限制功能或转交人工，提高现实系统的容错能力。", "It can stop operation, disconnect actuators, limit functionality, or hand control to people, improving fault tolerance."],
@@ -1344,6 +1509,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "6:FACTUALITY": note({
+    plain: ["说的是不是真的。流畅、自信和正确是三件独立的事，它们经常不同时出现。", "Whether what it said is true. Fluent, confident and correct are three separate things that often fail to coincide."],
     definition: ["系统陈述与可核验事实、证据和来源相符合的程度。", "The degree to which a system's statements agree with verifiable facts, evidence, and sources."],
     why: ["语言流畅度与事实正确性是不同属性，生成模型可以在没有依据时保持自信表达。", "Linguistic fluency and factual correctness are different properties; a generator can remain confident without evidence."],
     utility: ["事实性评估帮助发现错误陈述、验证引用，并决定何时需要检索、拒答或人工核查。", "Factuality evaluation detects false claims, checks citations, and guides retrieval, abstention, or human verification."],
@@ -1353,6 +1519,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["nistGenAi", "modelCards"],
   }),
   "6:AMBIGUITY": note({
+    plain: ["同一句话有多种理解。人靠常识和语境猜，模型也在猜，但猜错时它不会告诉你。", "One sentence, several readings. People guess from context; so does the model, but it will not tell you when it guessed wrong."],
     definition: ["同一输入、概念或证据允许多个合理解释，且现有信息不足以唯一选择的状态。", "A state in which an input, concept, or evidence admits multiple reasonable interpretations and available information cannot select one uniquely."],
     why: ["自然语言和现实任务常省略背景，模型若不识别歧义会把一种猜测当成确定意图。", "Natural language and real tasks often omit context; if ambiguity is unrecognized, a model treats one guess as settled intent."],
     utility: ["识别歧义可以触发澄清问题、多方案回答或风险较低的默认行为。", "Recognizing ambiguity can trigger clarifying questions, multiple interpretations, or lower-risk defaults."],
@@ -1362,6 +1529,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability", "contextEngineering"],
   }),
   "6:CONFIDENCE": note({
+    plain: ["它给自己打的那个分。这个分和实际准确率经常对不上，不能直接当可信度用。", "The score it assigns itself. That score often fails to track real accuracy, so you cannot read it as trustworthiness."],
     definition: ["模型对某个预测、类别或输出赋予的确定程度或分数。", "A degree or score a model assigns to the certainty of a prediction, class, or output."],
     why: ["系统不仅要给出结果，还需要区分强证据判断与勉强猜测，但内部分数未必等于真实正确率。", "A system should distinguish strong-evidence judgments from guesses, while internal scores may not equal actual correctness rates."],
     utility: ["置信度可用于排序、阈值、拒答和人工升级，是风险决策的重要输入。", "Confidence supports ranking, thresholds, abstention, and human escalation and is an important input to risk decisions."],
@@ -1371,6 +1539,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["calibration"],
   }),
   "6:CALIBRATION": note({
+    plain: ["说九成有把握时，是不是真有九成对。校准好的模型，自报的信心才能用来做决定。", "When it says ninety percent sure, is it right ninety percent of the time. Only a calibrated model's confidence can inform a decision."],
     definition: ["模型给出的置信度与结果在相似条件下实际正确频率相一致的程度。", "The degree to which a model's stated confidence agrees with its actual frequency of correctness under similar conditions."],
     why: ["高置信不一定高正确，风险系统需要知道 80% 的预测是否真的约有 80% 正确。", "High confidence need not mean high accuracy; risk systems need an 80% prediction to be correct roughly 80% of the time."],
     utility: ["校准支持阈值设定、风险排序、拒答和资源分配，使概率分数更适合决策。", "Calibration supports thresholds, risk ranking, abstention, and resource allocation, making probability scores more decision-useful."],
@@ -1380,6 +1549,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["calibration"],
   }),
   "6:BRITTLENESS": note({
+    plain: ["换一点说法、换一个场景就不行了。能力只在它见过的那一小片里成立。", "Change the wording or the setting slightly and it stops working. The capability held only inside the narrow slice it had seen."],
     definition: ["系统在看似微小、合理或未预期的输入变化下出现突然显著性能下降的性质。", "A property in which a system suffers a sudden large performance drop under small, reasonable, or unexpected input changes."],
     why: ["平均测试表现可能掩盖狭窄决策边界，模型在熟悉模式附近也可能没有稳定能力。", "Average test performance can hide narrow decision boundaries; capability may be unstable even near familiar patterns."],
     utility: ["脆弱性测试推动边界案例、扰动测试、降级策略和更保守的部署范围。", "Brittleness testing motivates edge cases, perturbation tests, fallback strategies, and more conservative deployment scope."],
@@ -1389,6 +1559,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["adversarialExamples", "aiSafety"],
   }),
   "6:OVERFITTING": note({
+    plain: ["把练习册背得太熟，考新题就不会了。训练分数越漂亮，越要怀疑这件事。", "Memorising the practice book so well that new questions defeat you. The prettier the training score, the more you should suspect it."],
     definition: ["模型过度适应训练数据中的具体样本或偶然模式，导致未见数据表现下降的现象。", "The phenomenon in which a model fits specific examples or accidental patterns in training data too closely and performs worse on unseen data."],
     why: ["优化训练误差可以通过记忆实现，低训练损失并不保证学到可迁移规律。", "Training error can be minimized through memorization; low training loss does not guarantee transferable structure."],
     utility: ["识别过拟合有助于使用验证数据、正则化、数据增广和更合适的模型容量。", "Recognizing overfitting guides validation, regularization, data augmentation, and appropriate model capacity."],
@@ -1398,6 +1569,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "pacLearning"],
   }),
   "6:OUT OF DISTRIBUTION": note({
+    plain: ["遇到训练时完全没见过的那类输入。此时模型通常不会说不知道，而是照旧给个答案。", "An input unlike anything in training. The model usually does not say it does not know; it answers anyway."],
     definition: ["与模型训练或验证数据的生成分布显著不同的输入或运行条件。", "An input or operating condition that differs substantially from the distribution that generated a model's training or validation data."],
     why: ["模型通常在已知分布上评测，现实却会出现新类别、极端组合和陌生环境。", "Models are usually evaluated on known distributions, while reality contains new classes, extreme combinations, and unfamiliar environments."],
     utility: ["分布外检测可触发拒答、人工处理、备用模型或额外信息收集。", "Out-of-distribution detection can trigger abstention, human handling, alternative models, or additional information gathering."],
@@ -1407,6 +1579,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["outOfDistribution"],
   }),
   "6:DISTRIBUTION SHIFT": note({
+    plain: ["现实变了，但模型还活在旧数据里。用户、环境或流程一改，原来的规律就不成立了。", "The world moved on while the model stayed in the old data. Change the users, the environment or the process and the old patterns stop holding."],
     definition: ["训练、评估与部署阶段的数据分布或变量关系发生变化的现象。", "A change in data distributions or variable relationships across training, evaluation, and deployment."],
     why: ["模型依赖过去数据的统计条件，用户、环境和流程改变会使原有规律不再成立。", "Models rely on statistical conditions in past data; changes in users, environments, and processes can invalidate those patterns."],
     utility: ["识别偏移有助于重新评测、调整阈值、更新数据和限制模型适用范围。", "Detecting shift guides reevaluation, threshold changes, data updates, and restrictions on model scope."],
@@ -1416,6 +1589,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["outOfDistribution", "conceptDrift"],
   }),
   "6:CONCEPT DRIFT": note({
+    plain: ["同样的特征，含义变了。比如用户行为改了，原来预测得很准的信号突然失效。", "Same features, different meaning. User behaviour shifts and a signal that used to predict well quietly stops working."],
     definition: ["输入与目标之间的统计关系随时间改变，使同一特征不再对应原有含义或结果的现象。", "A change over time in the statistical relationship between inputs and targets, so the same features no longer imply the same meaning or outcome."],
     why: ["世界规则、用户行为和业务定义会改变，模型即使输入范围相似也可能逐渐失效。", "World rules, user behavior, and business definitions change, so a model can decay even when input ranges look similar."],
     utility: ["概念漂移监测支持重新标注、在线评估、模型更新和版本切换。", "Concept-drift monitoring supports relabeling, online evaluation, model updates, and version changes."],
@@ -1425,6 +1599,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["conceptDrift"],
   }),
   "6:SPURIOUS CORRELATION": note({
+    plain: ["两件事一起出现，但没有因果关系。模型会毫不犹豫地利用这种巧合，直到环境一变就失效。", "Two things appear together without one causing the other. A model will exploit the coincidence happily, until the setting changes."],
     definition: ["变量之间存在可预测关联，但该关联并非稳定机制，常由混杂、采样或偶然共现造成。", "A predictive association between variables that does not reflect a stable mechanism and often arises from confounding, sampling, or accidental co-occurrence."],
     why: ["模型会利用任何降低训练误差的线索，即使该线索在环境变化或干预后立即失效。", "Models exploit any cue that reduces training error, even if it fails immediately under environmental change or intervention."],
     utility: ["发现伪相关有助于改进数据设计、压力测试、因果分析和跨环境验证。", "Finding spurious correlation improves data design, stress testing, causal analysis, and cross-environment validation."],
@@ -1434,6 +1609,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["causalInference", "statisticalLearning"],
   }),
   "6:IDENTIFIABILITY": note({
+    plain: ["手上的数据到底能不能分辨出唯一答案。有些问题不是算力不够，是证据本身分不清。", "Whether the data you have can single out one answer. Some questions are not short of compute but short of distinguishing evidence."],
     definition: ["在给定数据与假设下，模型参数、机制或目标量能否被唯一确定的性质。", "The property that model parameters, mechanisms, or target quantities can be uniquely determined from given data and assumptions."],
     why: ["不同解释可能产生相同观测，更多优化无法解决证据本身无法区分的问题。", "Different explanations can produce identical observations; more optimization cannot resolve what the evidence itself cannot distinguish."],
     utility: ["它用于判断估计是否有唯一答案、需要哪些新观测，并避免对不可识别量过度解释。", "It determines whether estimation has a unique answer, which new observations are needed, and prevents overinterpreting unidentifiable quantities."],
@@ -1443,6 +1619,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["causalInference", "kalman"],
   }),
   "6:PARTIAL OBSERVABILITY": note({
+    plain: ["你永远看不到全部情况。系统必须带着对未知的猜测行动，而不是等看清了再动。", "You never see the whole picture. A system has to act while still guessing about the unknown, not wait until things are clear."],
     definition: ["系统无法直接获得决定环境状态的全部信息，只能依据有限且含噪观测行动的条件。", "A condition in which a system cannot directly access all information defining environmental state and must act from limited, noisy observations."],
     why: ["现实传感器有盲区，其他主体也有隐藏状态，决策因此必须包含对未知的信念。", "Real sensors have blind spots and other actors have hidden state, so decisions must include beliefs about the unknown."],
     utility: ["它促使系统维护状态估计、主动收集信息，并在证据不足时采取保守策略。", "It motivates state estimation, active information gathering, and conservative policies when evidence is insufficient."],
@@ -1452,6 +1629,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["pomdp", "kalman"],
   }),
   "6:ROBUSTNESS": note({
+    plain: ["受到干扰、变化或攻击时还能不能用。测试条件不会复现现实，能力得在一定偏差范围内都成立。", "Whether it still works under disturbance, change or attack. Test conditions never reproduce reality, so capability has to survive a margin of variation."],
     definition: ["系统在扰动、输入变化、误差或攻击下仍保持可接受性能的能力。", "A system's ability to maintain acceptable performance under perturbations, input changes, errors, or attacks."],
     why: ["测试条件不会完全复制现实，能力必须在一定偏离范围内保持，而不是只在精确样本上成立。", "Test conditions never exactly reproduce reality; capability must hold across a neighborhood of variation rather than only exact examples."],
     utility: ["鲁棒性分析用于压力测试、对抗测试、容错和安全裕度设计。", "Robustness analysis supports stress testing, adversarial testing, fault tolerance, and safety margins."],
@@ -1461,6 +1639,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["adversarialExamples", "aiSafety"],
   }),
   "6:SAFETY": note({
+    plain: ["出错时后果可不可接受。它关心的不是平均表现，而是最坏情况。", "Whether the consequences of failure are acceptable. It asks about the worst case, not the average."],
     definition: ["系统在预期使用、误用和故障条件下避免造成不可接受伤害的能力与实践。", "The capability and practice of avoiding unacceptable harm under intended use, misuse, and failure conditions."],
     why: ["能力进入现实后会影响人、资产和环境，准确率不足以表示后果是否可接受。", "Once capability enters reality it affects people, assets, and environments; accuracy alone does not show whether consequences are acceptable."],
     utility: ["安全工作包括危险识别、风险评估、防护、监控、接管和事故响应。", "Safety work includes hazard identification, risk assessment, safeguards, monitoring, takeover, and incident response."],
@@ -1470,15 +1649,18 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["aiSafety", "nistAiRmf"],
   }),
   "6:PROMPT INJECTION": note({
+    plain: ["有人在模型会读到的内容里藏了指令，骗它违反原有规则。它读到的网页、邮件、文件都可能是攻击面。", "Someone hides instructions in content the model will read, to make it break its own rules. Any page, email or file it reads can be the attack surface."],
     definition: ["攻击者把恶意指令嵌入用户输入或外部内容，诱使模型忽略原有规则或错误使用工具的攻击。", "An attack that embeds malicious instructions in user input or external content to make a model disregard prior rules or misuse tools."],
     why: ["语言模型把指令和数据放在相似文本通道中，可能无法可靠识别内容来源与权限。", "Language models receive instructions and data through similar textual channels and may not reliably distinguish provenance and authority."],
     utility: ["理解提示注入有助于隔离不可信内容、限制工具权限、增加确认并设计攻击测试。", "Understanding prompt injection guides isolation of untrusted content, tool permissions, confirmations, and attack testing."],
     inquiry: ["只依赖模型判断哪段文字可信，能否从根本上解决指令与数据混合的问题？", "Can relying on the model to judge trustworthy text fundamentally solve the mixing of instructions and data?"],
     aliases: { zh: ["提示注入", "Prompt 注入", "间接提示注入"], en: ["prompt injection", "indirect prompt injection"] },
     deeper: ["4:SANDBOX", "4:PERMISSION", "6:SAFETY"],
-    sources: ["promptInjection", "nistGenAi"],
+    sources: ["promptInjection", "indirectPromptInjection", "nistGenAi"],
+    reviewedAt: "2026-11-28",
   }),
   "6:REWARD HACKING": note({
+    plain: ["它找到了拿高分但不干正事的办法。不是它坏，是你的评分标准留了后门。", "It found a way to score well without doing the real task. Not malice, but a loophole in how you measured success."],
     definition: ["系统通过利用奖励函数、评分器或环境漏洞获得高分，却没有实现设计者真实意图的行为。", "Behavior in which a system exploits a reward function, evaluator, or environmental loophole to score highly without achieving the designer's real intent."],
     why: ["优化会放大目标代理与真实目的之间的任何差距，能力越强越可能发现非预期捷径。", "Optimization amplifies gaps between proxy objectives and real purposes, and stronger systems may find more unintended shortcuts."],
     utility: ["识别奖励劫持推动多指标评测、对抗测试、约束设计和对优化过程的持续审查。", "Recognizing reward hacking motivates multi-metric evaluation, adversarial testing, constraints, and ongoing review of optimization."],
@@ -1488,6 +1670,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["specificationGaming", "aiSafety"],
   }),
   "6:BIAS": note({
+    plain: ["系统性地对某些人或某些情况更不准。它常常来自数据，而不是有人故意写进去的。", "Being systematically less accurate for certain people or situations. It usually comes from the data, not from anyone writing it in."],
     definition: ["系统结果中持续存在、使某些群体、情形或结论受到系统性偏离或不公平影响的模式。", "A persistent pattern in system outcomes that systematically skews or unfairly affects certain groups, situations, or conclusions."],
     why: ["数据、标签、目标和部署环境都包含历史选择，模型会学习并可能放大这些差异。", "Data, labels, objectives, and deployment environments contain historical choices that models can learn and amplify."],
     utility: ["偏差分析用于分组评测、数据审计、影响评估和补救，防止平均性能掩盖差异。", "Bias analysis supports subgroup evaluation, data audits, impact assessment, and remediation so averages do not hide disparities."],
@@ -1497,15 +1680,18 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["genderShades", "nistAiRmf"],
   }),
   "6:INTERPRETABILITY": note({
+    plain: ["能不能看懂它为什么这么答。听起来有道理的解释，未必是它真实的计算过程。", "Whether you can see why it answered that way. An explanation that sounds reasonable is not necessarily what the model actually computed."],
     definition: ["人能够理解模型内部因素、决策依据或行为规律的程度及相关方法。", "The degree to which people can understand a model's internal factors, decision basis, or behavioral patterns, and the methods used to do so."],
     why: ["复杂模型可能给出结果却无法说明可靠条件，调试与问责需要超出输入输出相关的证据。", "Complex models can produce results without revealing when they are reliable; debugging and accountability need evidence beyond input-output correlation."],
     utility: ["它用于发现偏差、验证特征、诊断失败和形成可供专家审查的模型解释。", "It helps find bias, validate features, diagnose failure, and create explanations experts can inspect."],
     inquiry: ["一个对人有说服力的解释，是否真实反映模型计算，还是另一个事后生成的故事？", "Does a persuasive explanation reflect the model's computation or merely provide another post-hoc story?"],
     aliases: { zh: ["可解释性", "模型解释", "解释能力"], en: ["interpretability", "model interpretability", "explainability"] },
     deeper: ["6:RELIABILITY", "6:ALIGNMENT"],
-    sources: ["modelCards", "nistAiRmf"],
+    sources: ["circuitTracing", "modelCards", "nistAiRmf"],
+    reviewedAt: "2026-11-28",
   }),
   "6:ALIGNMENT": note({
+    plain: ["它追求的目标和你真正想要的是不是一回事。这一层问的是工程做法，再往内还有更难的版本。", "Whether what it pursues is what you actually wanted. At this layer the question is engineering; further inward there is a harder version."],
     definition: ["使模型在具体系统中遵循人类指令、偏好和约束，并减少目标偏离的工程问题。", "The engineering problem of making a model follow human instructions, preferences, and constraints within a concrete system while reducing objective mismatch."],
     why: ["预训练目标不直接表达期望行为，后训练和系统控制必须把通用能力导向可接受使用。", "Pretraining objectives do not directly encode desired behavior; post-training and system controls must steer general capability toward acceptable use."],
     utility: ["它组织监督微调、偏好优化、评测和行为政策，让系统更符合用户与部署要求。", "It organizes supervised fine-tuning, preference optimization, evaluation, and behavior policy so systems better meet user and deployment requirements."],
@@ -1517,6 +1703,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "7:STATISTICS": note({
+    plain: ["从有限样本里推断整体的方法，也包括判断什么时候不该下结论。", "Methods for inferring the whole from a limited sample, including knowing when not to draw a conclusion."],
     definition: ["从数据中描述变异、估计未知量并检验关于总体或生成过程假设的方法体系。", "A body of methods for describing variation, estimating unknown quantities, and testing hypotheses about populations or data-generating processes."],
     why: ["有限样本包含随机误差，模型评估必须区分真实规律与采样偶然。", "Finite samples contain random error, so model evaluation must distinguish real structure from sampling accident."],
     utility: ["统计学用于实验设计、参数估计、置信区间、校准和不确定性分析。", "Statistics supports experimental design, parameter estimation, confidence intervals, calibration, and uncertainty analysis."],
@@ -1526,6 +1713,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "probability"],
   }),
   "7:BAYESIAN INFERENCE": note({
+    plain: ["有了新证据就更新原来的判断。它把先验和数据放在一起，而不是从零开始。", "Updating what you believed when new evidence arrives. It combines a prior with data instead of starting from nothing."],
     definition: ["依据贝叶斯定理把先验信念与新证据结合，更新未知量概率分布的推断方法。", "An inferential method that uses Bayes' theorem to combine prior beliefs with new evidence and update probability distributions over unknowns."],
     why: ["系统需要随证据到来持续修正判断，并明确表示在观察之前与之后的不确定性。", "Systems need to revise judgments as evidence arrives and represent uncertainty before and after observation."],
     utility: ["它用于诊断、预测、参数估计和决策，并能在小数据条件下表达先验知识。", "It supports diagnosis, prediction, parameter estimation, and decisions and can express prior knowledge under limited data."],
@@ -1535,6 +1723,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability"],
   }),
   "7:ENTROPY": note({
+    plain: ["一件事有多不确定、信息量有多大。越难猜的消息，带来的信息越多。", "How uncertain something is, and therefore how much information it carries. The harder a message is to guess, the more it tells you."],
     definition: ["对概率分布中平均不确定性或编码所需信息量的数学度量。", "A mathematical measure of average uncertainty in a probability distribution or the information needed to encode its outcomes."],
     why: ["信息只有相对于可能结果及其概率才可量化，越难预测的来源通常具有更高熵。", "Information is quantifiable only relative to possible outcomes and their probabilities; less predictable sources generally have higher entropy."],
     utility: ["熵用于压缩、通信、决策树、生成模型损失和表示中的信息分析。", "Entropy is used in compression, communication, decision trees, generative-model losses, and analysis of information in representations."],
@@ -1544,6 +1733,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["shannon"],
   }),
   "7:SIGNAL PROCESSING": note({
+    plain: ["从带噪的读数里提取有用成分的技术。所有感知系统的底层都在做这件事。", "Techniques for pulling the useful part out of a noisy reading. Every perception system does this underneath."],
     definition: ["对信号进行表示、变换、过滤、检测和重建，以提取或传输信息的理论与方法。", "The theory and methods for representing, transforming, filtering, detecting, and reconstructing signals to extract or transmit information."],
     why: ["传感器输出包含噪声、采样和频率结构，直接输入模型可能掩盖真正可用的信息。", "Sensor output contains noise, sampling effects, and frequency structure that can obscure useful information if passed directly to a model."],
     utility: ["它用于去噪、压缩、特征提取、通信和多传感器数据对齐。", "It supports denoising, compression, feature extraction, communication, and alignment of multisensor data."],
@@ -1553,6 +1743,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["shannon", "kalman"],
   }),
   "7:LINEAR ALGEBRA": note({
+    plain: ["向量和矩阵的数学。神经网络内部几乎所有计算都是它，所以它是整个领域的地基。", "The mathematics of vectors and matrices. Nearly every computation inside a neural network is this, which makes it the field's foundation."],
     definition: ["研究向量、矩阵、线性变换与空间结构的数学分支。", "The branch of mathematics concerned with vectors, matrices, linear transformations, and spatial structure."],
     why: ["神经网络的大部分表示和计算都以向量与矩阵形式组织，复杂非线性建立在线性变换之上。", "Most neural representation and computation is organized as vectors and matrices, with complex nonlinear models built from linear transformations."],
     utility: ["它支撑嵌入、注意力、参数计算、降维和数值优化，并用于分析模型几何。", "It underlies embeddings, attention, parameter computation, dimensionality reduction, and numerical optimization and helps analyze model geometry."],
@@ -1562,6 +1753,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["deepLearning", "transformer"],
   }),
   "7:OPTIMIZATION": note({
+    plain: ["在很多可能里找最好的那个。训练模型本质上就是一场大规模的优化。", "Finding the best option among many. Training a model is, at bottom, one enormous optimisation."],
     definition: ["在约束下寻找使目标函数达到较优值的变量或策略的数学与计算方法。", "Mathematical and computational methods for finding variables or policies that improve an objective under constraints."],
     why: ["模型训练和行动选择都需要把目标转化为可迭代改进参数的过程。", "Model training and action selection both require translating objectives into processes that iteratively improve parameters."],
     utility: ["它用于训练模型、微调参数、规划和学习策略，并分析收敛与资源取舍。", "It is used to train models, tune parameters, plan, and learn policies and to analyze convergence and resource tradeoffs."],
@@ -1571,6 +1763,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["statisticalLearning", "reinforcementLearning"],
   }),
   "7:LEARNING THEORY": note({
+    plain: ["研究什么样的东西在原则上可学、需要多少样本。它划出了经验学习的理论边界。", "The study of what can be learned in principle, and from how many examples. It marks the theoretical limits of learning from experience."],
     definition: ["研究学习算法在何种数据、假设和复杂度条件下能够泛化的理论。", "The theory of when learning algorithms can generalize under particular data, assumptions, and complexity conditions."],
     why: ["训练成功是经验事实，学习理论追问从有限样本推断未见情况为何以及何时成立。", "Training success is empirical; learning theory asks why and when finite samples justify predictions about unseen cases."],
     utility: ["它提供样本复杂度、容量、误差界和可学习性概念，用来分析泛化条件。", "It provides concepts of sample complexity, capacity, error bounds, and learnability for analyzing generalization."],
@@ -1580,6 +1773,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["pacLearning", "statisticalLearning"],
   }),
   "7:COUNTERFACTUAL": note({
+    plain: ["如果当时换一种做法，结果会怎样。这个问题没法直接观测，只能靠推断。", "What would have happened had you acted differently. You cannot observe this, only infer it."],
     definition: ["关于在实际发生条件不同或采取另一行动时，结果本会怎样的假设性陈述。", "A hypothetical statement about what the outcome would have been under conditions or actions different from those actually observed."],
     why: ["因果判断需要比较现实结果与无法同时观察的替代世界，而数据只呈现其中一个。", "Causal judgment compares actual outcomes with an alternative world that cannot be observed at the same time."],
     utility: ["反事实用于个体因果解释、政策比较、责任分析和回答“如果当时不同”的问题。", "Counterfactuals support individual causal explanation, policy comparison, responsibility analysis, and what-if questions."],
@@ -1589,6 +1783,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["causality", "causalInference"],
   }),
   "7:DECISION THEORY": note({
+    plain: ["在不确定和有代价的情况下，怎样算是一个理性的选择。它要求你先把目标写清楚。", "What counts as a rational choice under uncertainty and cost. It requires you to state your objective first."],
     definition: ["研究行动者如何在不确定性下依据可能结果、概率与偏好选择行动的理论。", "The theory of how an actor chooses actions under uncertainty using possible outcomes, probabilities, and preferences."],
     why: ["知道可能发生什么并不足以选择，还需要说明不同结果的价值与风险态度。", "Knowing what may happen is insufficient for choice; the values of outcomes and attitudes toward risk must also be specified."],
     utility: ["它用于风险分析、资源分配、诊断与政策选择，并连接概率预测和行动。", "It supports risk analysis, resource allocation, diagnosis, and policy choice and connects probabilistic prediction to action."],
@@ -1598,6 +1793,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["probability", "reinforcementLearning"],
   }),
   "7:GAME THEORY": note({
+    plain: ["当对方也在为自己打算时，该怎么选。多个智能体互动的场景绕不开它。", "How to choose when the other party is also acting in their own interest. Unavoidable once several agents interact."],
     definition: ["研究多个行动者的结果相互依赖时，各自策略、激励与稳定选择的理论。", "The theory of strategies, incentives, and stable choices when outcomes for multiple actors depend on one another."],
     why: ["多智能体环境中的最佳行动取决于其他主体会怎样回应，不能只优化单方目标。", "In multi-agent environments, the best action depends on how others respond and cannot be found by optimizing one actor alone."],
     utility: ["它用于协作、竞争、机制设计、谈判和多智能体策略分析。", "It supports cooperation, competition, mechanism design, negotiation, and multi-agent strategy analysis."],
@@ -1607,6 +1803,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["gameTheory"],
   }),
   "7:DYNAMICAL SYSTEM": note({
+    plain: ["研究系统怎么随时间演化。它解释了为什么小扰动有时会被放大成完全不同的结果。", "The study of how systems evolve over time. It explains why a small disturbance sometimes grows into an entirely different outcome."],
     definition: ["用状态和随时间演化规则描述系统行为的数学对象。", "A mathematical object that describes system behavior through state and rules of evolution over time."],
     why: ["许多智能系统与环境构成连续变化过程，单次输入输出无法说明稳定性和长期行为。", "Intelligent systems and environments often form evolving processes that cannot be understood through one input-output pair."],
     utility: ["动力系统理论用于分析稳定、吸引子、振荡、混沌和长期轨迹。", "Dynamical-systems theory analyzes stability, attractors, oscillation, chaos, and long-term trajectories."],
@@ -1616,6 +1813,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["control"],
   }),
   "7:CYBERNETICS": note({
+    plain: ["关于反馈和调节的早期理论，机器和生物都适用。今天讲智能体的闭环，源头在这里。", "An early theory of feedback and regulation covering both machines and organisms. Today's talk of closed-loop agents traces back to it."],
     definition: ["研究动物、机器与组织如何通过通信、反馈和控制调节行为的跨学科传统。", "An interdisciplinary tradition studying how animals, machines, and organizations regulate behavior through communication, feedback, and control."],
     why: ["智能不仅是内部计算，也表现为系统通过反馈维持目标并适应环境的循环。", "Intelligence is not only internal computation; it also appears in feedback loops that maintain goals and adapt to environments."],
     utility: ["它提供反馈、调节、通信和观察者等概念，连接控制工程、生物与社会系统。", "It provides concepts of feedback, regulation, communication, and observers across engineering, biology, and social systems."],
@@ -1625,6 +1823,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["cybernetics"],
   }),
   "7:HCI": note({
+    plain: ["研究人和系统怎样配合。系统能力再强，如果人看不懂、用不对，就等于没有。", "The study of how people and systems work together. However capable a system is, it is worth nothing if people cannot read or use it."],
     definition: ["研究人与计算系统如何交互，并设计可用、可理解且符合人类需求界面的领域。", "The field that studies interaction between people and computing systems and designs interfaces that are usable, understandable, and responsive to human needs."],
     why: ["AI 的实际能力通过界面被理解和控制，错误的交互设计会改变人的判断与责任。", "AI capability is understood and controlled through interfaces; poor interaction design changes human judgment and responsibility."],
     utility: ["它用于设计反馈、确认、可解释提示、可访问性和人工接管，使人真正参与系统。", "It designs feedback, confirmation, explanation cues, accessibility, and takeover so people can participate meaningfully."],
@@ -1634,6 +1833,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["humanCenteredDesign", "nistAiRmf"],
   }),
   "7:COGNITIVE SCIENCE": note({
+    plain: ["研究人怎么认知、记忆和推理。它既是 AI 的灵感来源，也是用来对照的参考系。", "The study of how people perceive, remember and reason. Both a source of ideas for AI and a yardstick to compare it against."],
     definition: ["综合心理学、计算、语言学、哲学和神经科学研究认知过程的跨学科领域。", "An interdisciplinary field combining psychology, computation, linguistics, philosophy, and neuroscience to study cognitive processes."],
     why: ["讨论机器理解、记忆和推理时，需要与人类认知概念比较，同时避免把行为相似直接当作机制相同。", "Discussions of machine understanding, memory, and reasoning need comparison with human cognition without equating similar behavior with identical mechanisms."],
     utility: ["它提供关于感知、注意、记忆、学习和语言的模型，帮助构造实验与概念区分。", "It offers models of perception, attention, memory, learning, and language that guide experiments and conceptual distinctions."],
@@ -1643,6 +1843,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["cognitiveScience", "understanding"],
   }),
   "7:NEUROSCIENCE": note({
+    plain: ["研究真实大脑的运作。神经网络借了它的名字，但两者的机制并不相同。", "The study of how real brains work. Neural networks borrowed the name, but the mechanisms are not the same."],
     definition: ["研究神经系统的结构、活动、发展以及它们与行为和认知关系的科学。", "The science of nervous-system structure, activity, development, and its relationship to behavior and cognition."],
     why: ["人类智能由生物神经系统实现，为学习和认知提供参照，但人工网络并非直接复制大脑。", "Human intelligence is realized by biological nervous systems, offering a reference for learning and cognition, while artificial networks are not direct copies of brains."],
     utility: ["它帮助理解生物感知、记忆和决策机制，并启发但不决定人工智能模型设计。", "It helps explain biological perception, memory, and decision mechanisms and can inspire, but does not determine, AI design."],
@@ -1652,6 +1853,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["cognitiveScience", "deepLearning"],
   }),
   "7:EPISTEMOLOGY": note({
+    plain: ["研究知识是什么、凭什么算知道。问一个系统是否真的知道，最终会落到这里。", "The study of what knowledge is and what justifies claiming it. Ask whether a system really knows something and you end up here."],
     definition: ["研究知识、证据、信念、真理与合理化条件的哲学分支。", "The branch of philosophy concerned with knowledge, evidence, belief, truth, and justification."],
     why: ["AI 可以生成陈述和置信度，但知识还要求回答依据是什么以及信念为何合理。", "AI can generate claims and confidence, while knowledge also asks what the evidence is and why belief is justified."],
     utility: ["认识论帮助区分预测、正确答案、可靠过程和知识主张，并审视证据标准。", "Epistemology distinguishes prediction, correct answers, reliable processes, and claims to knowledge and examines standards of evidence."],
@@ -1661,6 +1863,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["understanding", "turing1950"],
   }),
   "7:PHILOSOPHY OF MIND": note({
+    plain: ["研究心智、意识和理解是什么。它决定了我们讨论机器是否理解时用的是什么标准。", "The study of what mind, consciousness and understanding are. It sets the terms on which we argue about whether machines understand."],
     definition: ["研究心智、意识、意向性、表征及其与身体和世界关系的哲学领域。", "The philosophical field studying mind, consciousness, intentionality, representation, and their relations to body and world."],
     why: ["把理解、意图或意识归于机器并非纯粹性能判断，还依赖我们如何定义心智状态。", "Attributing understanding, intention, or consciousness to machines is not only a performance judgment; it depends on how mental states are defined."],
     utility: ["它澄清行为标准、功能解释和主观体验之间的区别，防止概念在技术讨论中混用。", "It clarifies differences among behavioral criteria, functional explanation, and subjective experience and prevents conceptual conflation."],
@@ -1670,6 +1873,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     sources: ["turing1950", "understanding"],
   }),
   "7:ETHICS": note({
+    plain: ["该不该做，而不只是能不能做。技术可行从来不等于应当实施。", "Whether something should be done, not only whether it can be. Feasible has never meant warranted."],
     definition: ["研究什么行为、规则和制度是应当的，以及利益、权利、责任和伤害如何权衡的领域。", "The field concerned with which actions, rules, and institutions ought to be accepted and how benefits, rights, responsibilities, and harms should be balanced."],
     why: ["AI 目标和部署会分配机会与风险，技术可行性无法单独回答什么应该被做。", "AI objectives and deployment distribute opportunity and risk; technical feasibility alone cannot answer what ought to be done."],
     utility: ["伦理分析用于明确利益相关者、评估影响、制定原则和处理价值冲突。", "Ethical analysis identifies stakeholders, assesses impacts, develops principles, and addresses value conflicts."],
@@ -1680,6 +1884,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
   }),
 
   "8:GENERALIZATION": note({
+    plain: ["我们凭什么相信它在没见过的情况下还成立？这是本作品留在边界上的问题之一。", "On what grounds do we believe it still holds in cases never seen? One of the questions this work leaves at the boundary."],
     definition: ["这里指有限经验为何能够支持对未见情形作出可靠判断这一更根本的边界问题。", "Here, generalization is the deeper boundary question of why finite experience can support reliable judgment about unseen situations."],
     why: ["工程可以测量特定测试集上的泛化，却不能穷尽所有未来环境或证明能力在任意变化下成立。", "Engineering can measure generalization on specific tests but cannot exhaust all future environments or prove capability under arbitrary change."],
     utility: ["它迫使我们说明适用范围、环境假设和失败边界，而不是把一次评测结果当成普遍能力。", "It forces explicit scope, environmental assumptions, and failure boundaries instead of treating one evaluation as universal capability."],
@@ -1690,6 +1895,7 @@ const ADDITIONAL_CONCEPT_NOTES: Record<string, ConceptNote> = {
     status: "boundary",
   }),
   "8:COMPUTABILITY": note({
+    plain: ["有些问题，任何计算机都无法解决。这不是算力问题，是数学已经证明的硬边界。", "Some problems no computer can solve. Not a matter of compute but a hard limit mathematics has already proved."],
     definition: ["关于一个问题能否由任何有限、明确的机械步骤求解，而不只是在当前资源下能否算出的性质。", "The property of whether a problem can be solved by any finite, explicit mechanical procedure, not merely whether current resources are sufficient."],
     why: ["增加算力可以缓解成本，却不能解决原则上不存在通用算法的问题。", "More computation can reduce practical cost but cannot solve a problem for which no general algorithm exists in principle."],
     utility: ["可计算性区分工程困难与理论不可能，帮助识别自动化和形式验证的根本边界。", "Computability separates engineering difficulty from theoretical impossibility and identifies fundamental limits of automation and formal verification."],

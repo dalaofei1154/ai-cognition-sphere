@@ -295,7 +295,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     zh: {
       count: "概念节点",
       relations: "条语义关系",
-      eyebrow: "从表象到边界 · 认知结构原型",
+      eyebrow: "从表象，到边界",
       titleA: "AI 不是一条",
       titleB: "越来越难的直线",
       ledeA: "向内，不是变得“高级”，而是不断追问能力成立的条件。",
@@ -309,7 +309,8 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       localMap: "局部关系图",
       reading: "概念阅读 · 局部关系",
       close: "关闭关系图",
-      what: "是什么",
+      plain: "一句话",
+      what: "准确定义",
       why: "为什么",
       utility: "有什么用",
       inquiry: "继续追问",
@@ -367,9 +368,9 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       center: "未知核心",
     },
     en: {
-      count: "CONCEPT NODES",
-      relations: "SEMANTIC RELATIONS",
-      eyebrow: "FROM SURFACE TO BOUNDARY · COGNITION PROTOTYPE",
+      count: "concepts",
+      relations: "relations",
+      eyebrow: "From the surface to the boundary",
       titleA: "AI is not a line",
       titleB: "that simply gets harder",
       ledeA: "Moving inward means asking what conditions make capability possible.",
@@ -377,53 +378,54 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       layerColor: "COLOR: COGNITIVE LAYER",
       nodeSize: "SIZE: STRUCTURAL ROLE",
       glow: "GLOW: ACTIVE FOCUS",
-      radius: "COGNITIVE RADIUS",
+      radius: "Cognitive radius",
       direction: "OUT → IN",
-      all: "ALL STRUCTURE",
-      localMap: "LOCAL RELATION MAP",
-      reading: "CONCEPT READING · LOCAL MAP",
+      all: "Whole sphere",
+      localMap: "Local relations",
+      reading: "Concept and local relations",
       close: "Close relation map",
-      what: "WHAT IT IS",
-      why: "WHY IT MATTERS",
-      utility: "WHAT IT ENABLES",
-      inquiry: "KEEP QUESTIONING",
-      relatedConcepts: "RELATED CONCEPTS",
+      plain: "In short",
+      what: "Precise definition",
+      why: "Why it matters",
+      utility: "What it enables",
+      inquiry: "Keep questioning",
+      relatedConcepts: "Related concepts",
       inwardRelation: "↓ MOVE INWARD",
       sameLayerRelation: "→ SAME LAYER",
       outwardRelation: "↑ RETURN OUTWARD",
-      from: "OUTER LINKS",
-      onward: "SAME / INNER LINKS",
-      noUpstream: "NO OUTER LINKS",
-      noDownstream: "NO SAME OR INNER LINKS",
+      from: "Outer links",
+      onward: "Same or inner links",
+      noUpstream: "No outer links",
+      noDownstream: "No same or inner links",
       relationNote: "Only author-defined first-order links are highlighted. Select a relation to continue.",
-      share: "SHARE CURRENT VIEW",
-      copied: "LINK COPIED",
-      textIndex: "TEXT INDEX",
+      share: "Copy link to this view",
+      copied: "Link copied",
+      textIndex: "Text index",
       webglFallback: "The 3D sphere is unavailable in this environment.",
-      openTextIndex: "OPEN THE READABLE TEXT VERSION",
-      modelNote: "MODEL NOTE",
+      openTextIndex: "Open the readable text version",
+      modelNote: "About the model",
       modelNoteTitle: "A cognitive model, not the only taxonomy",
       modelNoteA: "Layers and relations are organized around the conditions that make AI capability possible. They include authorial judgment.",
       modelNoteB: "The map focuses on capability formation, production systems, real-world action, failure, theory, and cognitive boundaries. It is not a complete map of AI's social impacts.",
       modelNoteC: "Relations are author-defined first-order semantic links. Their direction, basis, and contested status will continue to be reviewed.",
       closeModelNote: "Close model note",
-      search: "SEARCH",
-      structure: "STRUCTURE",
+      search: "Search",
+      structure: "Structure",
       structureTitle: "Radius encodes cognitive depth; lines encode defined relations.",
       structureText: "Angle separates paths; stellar glow reveals the currently awakened region.",
       nodes: "candidate concepts · camera entered this cognitive radius",
-      branches: ["GENERATE", "BUILD", "MODEL", "PRODUCT", "REALITY", "FAILURE", "THEORY", "BOUNDARY"],
-      pause: "PAUSE",
-      rotate: "AUTO ROTATE",
-      tour: "START TOUR",
-      exitTour: "EXIT TOUR",
-      viewMode: "VIEW MODE",
-      structureMode: "STRUCTURE",
-      pathMode: "AUTHOR PATH",
+      branches: ["Generate", "Build", "Model", "Product", "Reality", "Failure", "Theory", "Boundary"],
+      pause: "Pause",
+      rotate: "Auto-rotate",
+      tour: "Start tour",
+      exitTour: "Exit tour",
+      viewMode: "View mode",
+      structureMode: "Structure",
+      pathMode: "Author path",
       pathTitle: "The author path separates from the concept structure.",
       pathText: "It records one route inward from practical questions, not a prescribed learning order.",
-      scrollHint: "SCROLL INWARD · ASK WHAT MAKES CAPABILITY POSSIBLE",
-      boundaryHint: "COGNITIVE BOUNDARY AHEAD · KEEP SCROLLING",
+      scrollHint: "Scroll inward to ask what makes capability possible",
+      boundaryHint: "The cognitive boundary is ahead. Keep scrolling.",
       arrivals: [
         "",
         "What you first encounter is only the surface of capability.",
@@ -435,9 +437,9 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         "Engineering questions reveal probability, causality, control, and epistemology beneath them.",
         "You reach no final answer, but a boundary where explanation begins to lose certainty.",
       ],
-      controls: "DRAG ROTATE · SCROLL DEPTH · HOVER NAME · SELECT NODE",
-      zoomControls: "DRAG ROTATE · SCROLL ZOOM · HOVER NAME · SELECT NODE",
-      relationControls: "RELATION MAP OPEN · CLOSE TO RESUME DEPTH",
+      controls: "Drag to rotate, scroll to move inward, select a node to read it",
+      zoomControls: "Drag to rotate, scroll to zoom, select a node to read it",
+      relationControls: "Close the relation map to keep moving inward",
       center: "UNKNOWN CORE",
     },
   }[language];
@@ -452,6 +454,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   return (
     <main
       className={isTouring ? "experience touring" : "experience"}
+      data-first-view={!isTouring && showScrollHint && activeLayer === 0 && !selectedKey ? "" : undefined}
       lang={language === "zh" ? "zh-CN" : "en"}
     >
       <div
@@ -487,7 +490,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
-          AI COGNITION SPHERE
+          AI Cognition Sphere
           <em>v1.0</em>
         </div>
         <div className="top-actions">
@@ -604,6 +607,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           <h2>{localizedName(selectedConcept.name, language, selectedConcept.key)}</h2>
           {selectedNote ? (
             <div className="concept-reading">
+              <section className="concept-plain">
+                <small>{copy.plain}</small>
+                <p>{selectedNote.plain[language]}</p>
+              </section>
               <section>
                 <small>{copy.what}</small>
                 <p>{selectedNote.definition[language]}</p>

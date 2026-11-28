@@ -225,6 +225,8 @@ export function useSphereScene({
       const nodes: NodeDatum[] = [];
       const nodeByKey = new Map<string, NodeDatum>();
       const shells: Mesh[] = [];
+      const ringMaterials: InstanceType<typeof THREE.LineBasicMaterial>[] = [];
+      const ringGeometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
       const hitTargets: Mesh[] = [];
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2(99, 99);
@@ -249,6 +251,32 @@ export function useSphereScene({
         shell.userData.layer = layer.id;
         shells.push(shell);
         root.add(shell);
+
+        // Armillary rings: one equator and two tilted meridians per cognitive radius,
+        // so the eight concentric layers read as structure rather than scattered points.
+        const ringMaterial = new THREE.LineBasicMaterial({
+          color: layer.color,
+          transparent: true,
+          opacity: 0.08,
+          depthWrite: false,
+        });
+        const ringPoints: Vector3[] = [];
+        for (let step = 0; step <= 160; step += 1) {
+          const angle = (step / 160) * Math.PI * 2;
+          ringPoints.push(new THREE.Vector3(Math.cos(angle) * layer.radius, 0, Math.sin(angle) * layer.radius));
+        }
+        const ringGeometry = new THREE.BufferGeometry().setFromPoints(ringPoints);
+        ringGeometries.push(ringGeometry);
+        [
+          [0, 0],
+          [Math.PI / 2, layerIndex * 0.39],
+          [Math.PI / 2 - 0.42, Math.PI / 2 + layerIndex * 0.39],
+        ].forEach(([tilt, turn]) => {
+          const ring = new THREE.Line(ringGeometry, ringMaterial);
+          ring.rotation.set(tilt, turn, 0, "YXZ");
+          shell.add(ring);
+        });
+        ringMaterials.push(ringMaterial);
 
         layer.terms.forEach((name, order) => {
           const count = layer.terms.length;
@@ -1073,6 +1101,10 @@ export function useSphereScene({
                     + pulseBoost,
                 );
           }
+          ringMaterials[index].opacity = Math.min(
+            0.34,
+            (index === 7 ? 0.2 : 0.11) + material.opacity * 4,
+          );
           shell.scale.setScalar(
             !reduceMotion && structureDepthActive && shellPulseLayer === index + 1
               ? 1 + shellPulse * 0.014
@@ -1123,6 +1155,13 @@ export function useSphereScene({
         }
 
         const cameraDirection = camera.position.clone().normalize();
+        const overviewLabels: Array<{
+          node: NodeDatum;
+          x: number;
+          y: number;
+          opacity: number;
+          priority: number;
+        }> = [];
         const labelCandidates: Array<{
           node: NodeDatum;
           index: number;
@@ -1425,13 +1464,67 @@ export function useSphereScene({
               hovered: isHovered,
               connected: isConnected,
             });
-            node.label!.style.opacity = onScreen && shouldLabel && layerLabelReady
-              ? String(isSelected || isHovered ? 1 : frontFacing ? 0.88 : 0.32)
-              : "0";
+            if (onScreen && shouldLabel && layerLabelReady) {
+              overviewLabels.push({
+                node,
+                x,
+                y,
+                opacity: isSelected || isHovered ? 1 : frontFacing ? 0.88 : 0.32,
+                priority: (isSelected ? 4000 : 0)
+                  + (isHovered ? 3000 : 0)
+                  + (isConnected ? 1000 : 0)
+                  + (1 - projected.z) * 100,
+              });
+            } else {
+              node.label!.style.opacity = "0";
+            }
           } else if (!touring) {
             node.label!.style.opacity = "0";
           }
         });
+
+        if (!touring && !(pathMode && !selectedNodeKey)) {
+          // Overview labels: keep clear of the top bar and bottom controls,
+          // and never stack two names on top of each other.
+          const safeTop = 64;
+          const safeBottom = mount.clientHeight - 96;
+          // Keep the core's own name readable: nothing else may sit on top of it.
+          const placedBoxes: Array<{ left: number; right: number; top: number; bottom: number }> = [{
+            left: coreScreenX - 78,
+            right: coreScreenX + 78,
+            top: coreScreenY - 26,
+            bottom: coreScreenY + 26,
+          }];
+          overviewLabels
+            .sort((left, right) => right.priority - left.priority)
+            .forEach((candidate) => {
+              const textLength = candidate.node.label!.textContent?.length ?? 8;
+              const width = textLength * (languageRef.current === "zh" ? 11 : 7.2) + 14;
+              const box = {
+                left: candidate.x - width / 2 - 4,
+                right: candidate.x + width / 2 + 4,
+                top: candidate.y + 6,
+                bottom: candidate.y + 26,
+              };
+              const pinned = candidate.priority >= 3000;
+              const outsideSafeArea = box.top < safeTop
+                || box.bottom > safeBottom
+                || box.left < 8
+                || box.right > mount.clientWidth - 8;
+              const overlaps = placedBoxes.some((placed) => !(
+                box.right < placed.left
+                || box.left > placed.right
+                || box.bottom < placed.top
+                || box.top > placed.bottom
+              ));
+              if (!pinned && (outsideSafeArea || overlaps)) {
+                candidate.node.label!.style.opacity = "0";
+                return;
+              }
+              placedBoxes.push(box);
+              candidate.node.label!.style.opacity = String(candidate.opacity);
+            });
+        }
 
         if (touring) {
           const labelLimit = THREE.MathUtils.clamp(
@@ -1614,6 +1707,8 @@ export function useSphereScene({
         nodeCoronaTexture.dispose();
         coreCoronaTexture.dispose();
         flareTexture.dispose();
+        ringGeometries.forEach((geometry) => geometry.dispose());
+        ringMaterials.forEach((ringMaterial) => ringMaterial.dispose());
         renderer.dispose();
         if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
         labelRoot.innerHTML = "";

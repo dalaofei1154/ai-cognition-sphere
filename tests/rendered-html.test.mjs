@@ -50,6 +50,6 @@ test("renders product metadata without starter preview markers", async () => {
   const readableHtml = await readableResponse.text();
   assert.match(readableHtml, /AI Cognition Sphere/);
   assert.match(readableHtml, /Readable Index/);
-  assert.match(readableHtml, /REFERENCES/);
+  assert.match(readableHtml, /References/);
   assert.match(readableHtml, /Authorial interpretation/);
 });

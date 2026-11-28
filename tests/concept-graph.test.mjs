@@ -197,7 +197,7 @@ test("structure and author path are the only public view modes", () => {
   assert.match(source, /const pathMode = currentViewMode === "path"/);
   assert.match(source, /\["path", copy\.pathMode\]/);
   assert.match(uiSource, /pathMode: "作者路径"/);
-  assert.match(uiSource, /pathMode: "AUTHOR PATH"/);
+  assert.match(uiSource, /pathMode: "Author path"/);
   assert.doesNotMatch(uiSource, /ONE PATH|探索路径/);
   assert.doesNotMatch(source, /\["stellar", copy\.stellarMode\]/);
   assert.doesNotMatch(source, /pathOn|setPathOn/);
@@ -472,12 +472,18 @@ test("readable-content stable covers every concept in the cognition graph", () =
       assert.ok(sourceKeys.has(sourceKey), `${key} points to unknown source ${sourceKey}`);
     }
   });
-  assert.match(conceptNotesSource, /reviewedAt: "2026-08-06"/);
+  // Notes carry the baseline review date unless a concept was re-reviewed later,
+  // in which case it states its own date.
+  assert.match(conceptNotesSource, /reviewedAt: input\.reviewedAt \?\? "2026-08-06"/);
+  for (const date of conceptNotesSource.match(/reviewedAt: "[^"]+"/g) ?? []) {
+    assert.match(date, /reviewedAt: "\d{4}-\d{2}-\d{2}"/);
+  }
   assert.match(conceptSourcesSource, /satisfies Record<string, ConceptSource>/);
 });
 
 test("readable concept notes keep the four-step sequence visible", () => {
-  assert.match(uiSource, /what: "是什么"/);
+  assert.match(uiSource, /plain: "一句话"/);
+  assert.match(uiSource, /what: "准确定义"/);
   assert.match(uiSource, /why: "为什么"/);
   assert.match(uiSource, /utility: "有什么用"/);
   assert.match(uiSource, /inquiry: "继续追问"/);
@@ -485,6 +491,7 @@ test("readable concept notes keep the four-step sequence visible", () => {
   assert.match(uiSource, /inwardRelation: "↓ 向内延伸"/);
   assert.match(uiSource, /sameLayerRelation: "→ 同层关联"/);
   assert.match(uiSource, /outwardRelation: "↑ 返回外层"/);
+  assert.match(uiSource, /selectedNote\.plain\[language\]/);
   assert.match(uiSource, /selectedNote\.definition\[language\]/);
   assert.match(uiSource, /selectedNote\.why\[language\]/);
   assert.match(uiSource, /selectedNote\.utility\[language\]/);
@@ -494,6 +501,7 @@ test("readable concept notes keep the four-step sequence visible", () => {
   assert.match(uiSource, /className="deeper-links"/);
   assert.match(uiSource, /className="relation-depth-tag"/);
   assert.match(styles, /\.concept-reading/);
+  assert.match(styles, /\.concept-plain/);
   assert.match(styles, /\.concept-inquiry/);
   assert.match(styles, /\.relation-depth-tag/);
 });
@@ -528,7 +536,7 @@ test("concept, view, layer and language states have shareable URLs", () => {
 test("public version stays consistent across public surfaces", () => {
   assert.equal(packageManifest.version, "1.0.0");
   assert.match(uiSource, /<em>v1\.0<\/em>/);
-  assert.match(uiSource, /AI COGNITION SPHERE/);
+  assert.match(uiSource, /AI Cognition Sphere/);
   assert.doesNotMatch([uiSource, readableIndexSource].join("\n"), /atlas/i);
   assert.match(readmeSource, /`v1\.0\.0` is the first public baseline/);
   assert.match(offlineBuildSource, /AI-Cognition-Sphere-v1\.0\.0\.html/);
