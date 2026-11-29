@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 
 const TITLE = "AI Cognition Sphere | From Capabilities to Conditions";
-const DESCRIPTION = "An interactive authorial map of AI concepts, systems, real-world action, failure conditions, foundations, and cognitive boundaries.";
+const DESCRIPTION = "Explore 201 AI concepts and 270 relationships across eight layers of a 3D star chart. Follow the author’s guided tour or map your own path.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
