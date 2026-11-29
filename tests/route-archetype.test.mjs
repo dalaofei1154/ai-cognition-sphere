@@ -27,7 +27,7 @@ const pick = (layer, offset = 0) => CONCEPTS.filter((concept) => concept.layer.i
 const make = (keys, note = "") => ({ title: "t", stations: keys.map((key) => ({ key, note })) });
 
 test("a route that stays near the surface and spreads out is a Daybreak Surveyor", () => {
-  const result = routeArchetype(make([pick(1), pick(1, 1), pick(1, 2), pick(2), pick(2, 1), pick(2, 2)]));
+  const result = routeArchetype(make([pick(1), pick(1, 1), pick(1, 2), pick(2), pick(2, 1), pick(2, 2), pick(2, 3)]));
   assert.equal(result.rank, "daybreak");
   assert.equal(result.style, "surveyor");
   assert.equal(result.rarity, "common");
@@ -35,26 +35,28 @@ test("a route that stays near the surface and spreads out is a Daybreak Surveyor
 });
 
 test("a route driving inward without turning back is a Seeker", () => {
-  const result = routeArchetype(make([pick(1), pick(3), pick(5), pick(6)]));
+  const result = routeArchetype(make([pick(1), pick(2), pick(3), pick(4), pick(5), pick(5, 1), pick(6)]));
   assert.equal(result.rank, "deepfield");
   assert.equal(result.style, "seeker");
 });
 
 test("a route that doubles back between layers is a Weaver", () => {
-  const result = routeArchetype(make([pick(1), pick(4), pick(2), pick(4, 1), pick(3), pick(4, 2)]));
+  const result = routeArchetype(make([pick(1), pick(4), pick(2), pick(4, 1), pick(3), pick(4, 2), pick(2, 1)]));
   assert.equal(result.style, "weaver");
   assert.equal(result.rank, "starstream");
 });
 
-test("a short route annotated throughout is a Watcher", () => {
-  const result = routeArchetype(make([pick(1), pick(4), pick(7)], "想了很久"));
+test("a short route is a Watcher whether or not it has notes", () => {
+  const result = routeArchetype(make([pick(1), pick(4), pick(7), pick(7, 1)]));
   assert.equal(result.style, "watcher");
   assert.equal(result.rank, "horizon");
   assert.equal(result.rarity, "rare");
+  assert.equal(routeArchetype(make([pick(1), pick(4), pick(7), pick(7, 1)], "想了很久")).style, "watcher");
 });
 
-test("the same short route without notes is not a Watcher", () => {
-  assert.notEqual(routeArchetype(make([pick(1), pick(4), pick(7)])).style, "watcher");
+test("one stray deep station does not lift the rank", () => {
+  const result = routeArchetype(make([pick(1), pick(1, 1), pick(2), pick(2, 1), pick(1, 2), pick(2, 2), pick(8)]));
+  assert.equal(result.rank, "daybreak");
 });
 
 test("touching all eight layers from 1 to 8 earns both badges", () => {
