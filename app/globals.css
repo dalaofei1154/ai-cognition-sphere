@@ -1782,3 +1782,258 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .tour-caption-station, .tour-inspect { animation: none; }
 }
+
+/* Personal routes: entry button, paste panel, end-of-route constellation card. */
+.controls button.route-compose-trigger {
+  border-color: rgba(242, 196, 126, .42);
+  background: rgba(30, 22, 10, .45);
+  color: #f4e6cc;
+}
+.controls button.route-compose-trigger:hover,
+.controls button.route-compose-trigger:focus-visible {
+  outline: none;
+  color: #fff;
+  border-color: rgba(242, 196, 126, .8);
+  background: rgba(60, 42, 16, .55);
+}
+.route-compose {
+  position: absolute;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  width: min(560px, calc(100% - 48px));
+  max-height: calc(100vh - 80px);
+  padding: 20px 22px;
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(150deg, rgba(8, 13, 26, .97), rgba(4, 7, 15, .95));
+  border: 1px solid rgba(242, 196, 126, .28);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  color: #c4d2df;
+  font: 400 13px/1.6 var(--font-ui);
+  animation: tour-caption-in .3s ease;
+}
+.route-compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.route-compose h2 {
+  margin: 0;
+  color: #f4f8ff;
+  font: 500 22px/1.2 var(--font-display);
+}
+.route-compose-head button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(130, 175, 205, .22);
+  background: rgba(255, 255, 255, .03);
+  color: #c3d2de;
+  font-size: 16px;
+  cursor: pointer;
+}
+.route-compose p { margin: 10px 0 8px; }
+.route-compose-copy,
+.route-compose-play {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(242, 196, 126, .45);
+  background: rgba(242, 196, 126, .09);
+  color: #f4ead8;
+  font: 600 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.route-compose-play {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.route-compose-play:disabled {
+  border-color: rgba(130, 175, 205, .16);
+  background: none;
+  color: rgba(196, 210, 223, .4);
+  cursor: not-allowed;
+}
+.route-compose-copy:hover,
+.route-compose-play:not(:disabled):hover,
+.route-compose-copy:focus-visible,
+.route-compose-play:not(:disabled):focus-visible,
+.route-compose-head button:hover {
+  outline: none;
+  border-color: rgba(242, 196, 126, .85);
+  color: #fff;
+}
+.route-compose label { display: block; margin-top: 16px; }
+.route-compose label > span { display: block; margin-bottom: 8px; }
+.route-compose textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(130, 175, 205, .24);
+  background: rgba(1, 3, 9, .7);
+  color: #e6eef6;
+  font: 400 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+}
+.route-compose textarea:focus { outline: none; border-color: rgba(242, 196, 126, .6); }
+.route-compose-privacy {
+  display: block;
+  margin-top: 6px;
+  color: rgba(185, 211, 255, .5);
+  font-size: 11px;
+}
+.route-compose-result {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-left: 2px solid rgba(242, 196, 126, .5);
+  background: rgba(242, 196, 126, .04);
+}
+.route-compose-result > b { display: block; color: #f4f8ff; font-size: 14px; }
+.route-compose-result > span { color: rgba(185, 211, 255, .6); font-size: 11px; }
+.route-compose-result ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 12px;
+}
+.route-compose-result li { margin: 3px 0; }
+.route-compose-result li em { color: #e6eef6; font-style: normal; font-weight: 600; }
+.route-compose-result li span { margin-left: 8px; color: rgba(196, 210, 223, .7); }
+.route-compose-error { color: #f0a58c; margin: 0; }
+.route-compose-skipped { margin-top: 10px; }
+.route-compose-skipped small { color: #f2c47e; font-size: 11px; }
+.route-compose-skipped ul { margin: 4px 0 0; padding-left: 18px; font-size: 11px; }
+.route-compose-skipped code {
+  color: rgba(196, 210, 223, .75);
+  font: 400 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+.route-link-error {
+  position: absolute;
+  z-index: 13;
+  top: 56px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 10px 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(240, 165, 140, .4);
+  background: rgba(30, 10, 6, .8);
+  color: #f6d2c4;
+  font: 500 12px/1.4 var(--font-ui);
+}
+.route-link-error button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Captions in a visitor's route show their own words. */
+.tour-caption-station p.own-note {
+  color: #f6ecd8;
+  font-style: italic;
+}
+.tour-caption.ended .tour-caption-text,
+.tour-caption.ended .tour-hint { display: none; }
+
+.constellation-card {
+  position: absolute;
+  z-index: 21;
+  top: 50%;
+  left: 50%;
+  width: min(400px, calc(100% - 48px));
+  padding: 22px 24px 20px;
+  transform: translate(-50%, -54%);
+  text-align: center;
+  background: radial-gradient(circle at 50% 30%, rgba(24, 30, 58, .92), rgba(3, 5, 12, .94) 75%);
+  border: 1px solid rgba(242, 196, 126, .3);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .6), 0 0 60px rgba(242, 196, 126, .06);
+  animation: constellation-in .9s ease;
+}
+.constellation-card svg {
+  display: block;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 6px;
+  overflow: visible;
+}
+.constellation-ring { fill: none; stroke-width: .05; opacity: .32; }
+.constellation-line {
+  fill: none;
+  stroke: rgba(236, 244, 255, .78);
+  stroke-width: .09;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.constellation-star { filter: drop-shadow(0 0 .35px #fff); }
+.constellation-star.end { stroke: #fff6e2; stroke-width: .08; }
+.constellation-text small {
+  color: rgba(185, 211, 255, .6);
+  font: 560 11px/1 var(--font-ui);
+  letter-spacing: .06em;
+}
+.constellation-text h2 {
+  margin: 10px 0 6px;
+  color: #f8f4ea;
+  font: 500 24px/1.2 var(--font-display);
+}
+.constellation-text p {
+  margin: 0;
+  color: rgba(222, 232, 246, .72);
+  font: 400 13px/1.5 var(--font-ui);
+}
+.constellation-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.constellation-actions button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(185, 211, 255, .24);
+  background: rgba(255, 255, 255, .03);
+  color: #dde8f3;
+  font: 600 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.constellation-actions button.primary {
+  border-color: rgba(242, 196, 126, .55);
+  background: rgba(242, 196, 126, .1);
+  color: #f8ecd4;
+}
+.constellation-actions button:hover,
+.constellation-actions button:focus-visible {
+  outline: none;
+  border-color: rgba(242, 196, 126, .9);
+  color: #fff;
+}
+.constellation-confirm p {
+  margin: 14px 0 0;
+  color: #f2d9ae;
+  font: 400 12px/1.55 var(--font-ui);
+}
+.constellation-manual { display: block; margin-top: 12px; text-align: left; }
+.constellation-manual span { display: block; margin-bottom: 6px; font-size: 11px; color: #c4d2df; }
+.constellation-manual input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid rgba(130, 175, 205, .3);
+  background: rgba(1, 3, 9, .8);
+  color: #e6eef6;
+  font: 400 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.constellation-warning { margin: 12px 0 0; color: #f0a58c; font-size: 12px; }
+@keyframes constellation-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+  to { opacity: 1; transform: translate(-50%, -54%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-compose, .constellation-card { animation: none; }
+}

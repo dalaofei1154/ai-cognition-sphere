@@ -17,7 +17,7 @@ import {
 } from "./cognition-model";
 import { AUTHOR_PATH, AUTHOR_PATH_SET } from "./cognition-tour";
 import { routeFrameAt } from "./route-tour";
-import { AUTHOR_ROUTE, tourSecondsAt, type TourPlayback } from "./use-tour-playback";
+import { AUTHOR_ROUTE, tourSecondsAt, type ActiveRoute, type TourPlayback } from "./use-tour-playback";
 import { sphericalRoutePoints } from "./route-geometry";
 import {
   CORE_RIM_FRAGMENT_SHADER,
@@ -626,11 +626,11 @@ export function useSphereScene({
 
       // The author route now runs on the generic engine; TOUR_BEATS stays until
       // the hand-authored framing has been matched beat for beat.
-      const routeTour = AUTHOR_ROUTE;
+      let routeTour = AUTHOR_ROUTE;
       const pathNodes = AUTHOR_PATH
         .map((key) => nodeByKey.get(key))
         .filter((node): node is NodeDatum => Boolean(node));
-      const authorPathProgressByKey = new Map(
+      let authorPathProgressByKey = new Map(
         pathNodes.map((node, index) => [node.key, index / (pathNodes.length - 1)]),
       );
       // The route hugs the shells: great-circle arcs within a layer, a spiral
@@ -767,9 +767,11 @@ export function useSphereScene({
       root.add(tourTrail, tourTrailInsurance, tourHead, tourTrailParticles);
 
       // The route ahead is only a faint dotted promise; the comet head draws it.
-      const routeAheadGeometry = new THREE.BufferGeometry().setFromPoints(pathCurve.getPoints(900));
-      const routeAheadPoints = routeAheadGeometry.attributes.position.array as Float32Array;
-      const routeAheadColors = new Float32Array(routeAheadPoints.length);
+      // The tour draws whichever route is playing; path mode keeps pathCurve.
+      let tourCurve: InstanceType<typeof THREE.CatmullRomCurve3> = pathCurve;
+      const routeAheadGeometry = new THREE.BufferGeometry().setFromPoints(tourCurve.getPoints(900));
+      let routeAheadPoints = routeAheadGeometry.attributes.position.array as Float32Array;
+      let routeAheadColors = new Float32Array(routeAheadPoints.length);
       routeAheadGeometry.setAttribute("color", new THREE.BufferAttribute(routeAheadColors, 3));
       const routeCamera = new THREE.Vector3();
       // Arcs that pass beside the lens would smear across the frame; fade them.
@@ -812,9 +814,41 @@ export function useSphereScene({
       const cometHead = makeRouteSprite(0xf2fbff, 0.62);
       const routeStart = makeRouteSprite(0xb9d3ff, 0.9);
       const routeEnd = makeRouteSprite(0xf2c47e, 1.05);
-      routeStart.position.copy(pathCurve.getPoint(0));
-      routeEnd.position.copy(pathCurve.getPoint(1));
+      routeStart.position.copy(tourCurve.getPoint(0));
+      routeEnd.position.copy(tourCurve.getPoint(1));
       root.add(routeAhead, cometHead, routeStart, routeEnd);
+
+      // A visitor's route replaces the author's for the length of a tour:
+      // membership, progress, the drawn curve and its markers all follow it.
+      let shownRoute: ActiveRoute | null = null;
+      const applyRoute = (active: ActiveRoute) => {
+        shownRoute = active;
+        routeTour = active.tour;
+        const routeNodes = active.tour.stations
+          .map((station) => nodeByKey.get(station.key))
+          .filter((node): node is NodeDatum => Boolean(node));
+        const members = new Set(routeNodes.map((node) => node.key));
+        nodes.forEach((node) => { node.authorPath = members.has(node.key); });
+        authorPathProgressByKey = new Map(routeNodes.map((node, index) => [
+          node.key,
+          routeNodes.length > 1 ? index / (routeNodes.length - 1) : 1,
+        ]));
+        tourCurve = active.tour === AUTHOR_ROUTE || routeNodes.length < 2
+          ? pathCurve
+          : new THREE.CatmullRomCurve3(
+              sphericalRoutePoints(routeNodes.map((node) => node.pos), 24),
+              false,
+              "centripetal",
+              0.25,
+            );
+        routeAheadGeometry.setFromPoints(tourCurve.getPoints(900));
+        routeAheadPoints = routeAheadGeometry.attributes.position.array as Float32Array;
+        routeAheadColors = new Float32Array(routeAheadPoints.length);
+        routeAheadGeometry.setAttribute("color", new THREE.BufferAttribute(routeAheadColors, 3));
+        routeAhead.computeLineDistances();
+        routeStart.position.copy(tourCurve.getPoint(0));
+        routeEnd.position.copy(tourCurve.getPoint(1));
+      };
 
       const starsGeometry = new THREE.BufferGeometry();
       const stars = Array.from({ length: 1500 }, (_, i) => {
@@ -981,6 +1015,7 @@ export function useSphereScene({
         const selectedNodeKey = selectedKeyRef.current;
         const currentViewMode = viewModeRef.current;
         const touring = isTouringRef.current && !selectedNodeKey;
+        if (tourPlayback.route.current !== shownRoute) applyRoute(tourPlayback.route.current);
         const tourSeconds = touring ? tourSecondsAt(tourPlayback, now) : 0;
         const tourFrame = touring
           ? routeFrameAt(routeTour, reduceMotion ? Math.floor(tourSeconds / 4) * 4 : tourSeconds)
@@ -1200,7 +1235,7 @@ export function useSphereScene({
           const head = THREE.MathUtils.clamp(tourFrame.pathProgress, 0, 1);
           for (let i = 0; i < tourTrailCount; i += 1) {
             const progress = head * i / (tourTrailCount - 1);
-            const point = pathCurve.getPoint(progress);
+            const point = tourCurve.getPoint(progress);
             tourTrailPositions.set([point.x, point.y, point.z], i * 3);
             const fade = nearCameraFade(point.x, point.y, point.z);
             tourTrailColors.set([fade, fade, fade], i * 3);
@@ -1210,11 +1245,11 @@ export function useSphereScene({
           const tail = Math.max(0, head - 0.046);
           for (let i = 0; i < tourHeadCount; i += 1) {
             const progress = THREE.MathUtils.lerp(tail, head, i / (tourHeadCount - 1));
-            const point = pathCurve.getPoint(progress);
+            const point = tourCurve.getPoint(progress);
             tourHeadPositions.set([point.x, point.y, point.z], i * 3);
           }
           tourHeadGeometry.attributes.position.needsUpdate = true;
-          cometHead.position.copy(pathCurve.getPoint(head));
+          cometHead.position.copy(tourCurve.getPoint(head));
         }
         const routeMarkersVisible = Boolean(tourFrame) || pathVisible;
         routeAhead.visible = Boolean(tourFrame);

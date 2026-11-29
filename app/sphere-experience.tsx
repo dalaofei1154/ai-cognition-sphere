@@ -19,7 +19,8 @@ import ConceptSearch from "./concept-search";
 import ModelNotePanel from "./model-note-panel";
 import { clampDepth } from "./sphere-visuals";
 import SoundToggle from "./sound-toggle";
-import TourCaption from "./tour-caption";
+import LanguageSwitch from "./language-switch";
+import PersonalRouteLayer from "./personal-route-layer";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
@@ -46,6 +47,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const [showModelNote, setShowModelNote] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isTouring, setIsTouring] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const activeLayerRef = useRef(0);
   const autoRotateRef = useRef(true);
@@ -358,6 +360,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       pause: "暂停旋转",
       rotate: "自动旋转",
       tour: "开始漫游",
+      mapPath: "生成我的路径",
       exitTour: "退出漫游",
       viewMode: "视图模式",
       structureMode: "结构",
@@ -433,6 +436,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       pause: "Pause",
       rotate: "Auto-rotate",
       tour: "Start tour",
+      mapPath: "Map my path",
       exitTour: "Exit tour",
       viewMode: "View mode",
       structureMode: "Structure",
@@ -532,22 +536,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
             {copy.modelNote}
           </button>
           <SoundToggle language={language} on={soundOn} onToggle={toggleSound} />
-          <div className="language-switch" aria-label="Language">
-            <button
-              className={language === "zh" ? "active" : ""}
-              onClick={() => changeLanguage("zh")}
-              aria-pressed={language === "zh"}
-            >
-              中文
-            </button>
-            <button
-              className={language === "en" ? "active" : ""}
-              onClick={() => changeLanguage("en")}
-              aria-pressed={language === "en"}
-            >
-              EN
-            </button>
-          </div>
+          <LanguageSwitch language={language} onChange={changeLanguage} />
         </div>
       </header>
 
@@ -789,6 +778,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         >
           {copy.tour}
         </button>
+        <button className="route-compose-trigger" onClick={() => setComposeOpen(true)}>{copy.mapPath}</button>
         <span>
           {selectedKey
             ? copy.relationControls
@@ -798,7 +788,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </span>
       </div>
 
-      {isTouring && <TourCaption language={language} playback={tourPlayback} />}
+      <PersonalRouteLayer
+        language={language} playback={tourPlayback} touring={isTouring}
+        open={composeOpen} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+      />
       {isTouring && (
         <button
           ref={tourExitRef}

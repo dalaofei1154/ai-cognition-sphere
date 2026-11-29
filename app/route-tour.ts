@@ -4,8 +4,14 @@ import type { TourFrame } from "./cognition-tour";
 
 // Any sequence of concepts becomes a camera timeline: one station at a time,
 // each held long enough to read its caption, with eased transitions between.
-export const STATION_DWELL = 4;
-export const STATION_TRAVEL = 1.2;
+export type RoutePace = { dwell: number; travel: number; loop: boolean };
+/** Reviewing a route: time to read every caption, looping until stopped. */
+export const REVIEW_PACE: RoutePace = { dwell: 4, travel: 1.2, loop: true };
+/** A visitor reviewing their own route: same reading time, ending on its card. */
+export const PERSONAL_REVIEW_PACE: RoutePace = { dwell: 4, travel: 1.2, loop: false };
+/** A shared link: about half a minute for a typical route, ending on its card. */
+export const SHARE_PACE: RoutePace = { dwell: 1.3, travel: 0.75, loop: false };
+export const STATION_DWELL = REVIEW_PACE.dwell;
 export const ROUTE_OPENING = 2.4;
 export const ROUTE_CLOSING = 3;
 // The sphere holds a fixed attitude through a route tour: the camera travels
@@ -37,12 +43,16 @@ export type RouteStation = {
 export type RouteTour = {
   stations: RouteStation[];
   duration: number;
+  pace: RoutePace;
 };
 
-export function buildRouteTour(keys: readonly string[]): RouteTour {
+export function buildRouteTour(
+  keys: readonly string[],
+  pace: RoutePace = REVIEW_PACE,
+): RouteTour {
   const stations: RouteStation[] = [];
   let previousAzimuth = 0.08;
-  keys.forEach((key, index) => {
+  keys.forEach((key) => {
     const concept = CONCEPT_BY_KEY.get(key);
     if (!concept) return;
     const terms = concept.layer.terms;
@@ -66,13 +76,15 @@ export function buildRouteTour(keys: readonly string[]): RouteTour {
         STATION_MINIMUM_DISTANCE,
         DEPTH_CAMERA_DISTANCES[concept.layer.id],
       ),
-      arrivesAt: ROUTE_OPENING + index * (STATION_DWELL + STATION_TRAVEL),
+      // Counted from kept stations, so a skipped key leaves no empty slot.
+      arrivesAt: ROUTE_OPENING + stations.length * (pace.dwell + pace.travel),
     });
   });
   const last = stations[stations.length - 1];
   return {
     stations,
-    duration: last ? last.arrivesAt + STATION_DWELL + ROUTE_CLOSING : ROUTE_OPENING,
+    duration: last ? last.arrivesAt + pace.dwell + ROUTE_CLOSING : ROUTE_OPENING,
+    pace,
   };
 }
 
@@ -94,7 +106,11 @@ export type RouteFrame = TourFrame & {
 
 export function routeFrameAt(tour: RouteTour, seconds: number): RouteFrame {
   const { stations, duration } = tour;
-  const wrapped = ((seconds % duration) + duration) % duration;
+  const { dwell, travel, loop } = tour.pace;
+  // A route that does not loop comes to rest on the overview at its end.
+  const wrapped = loop
+    ? ((seconds % duration) + duration) % duration
+    : Math.min(duration, Math.max(0, seconds));
   const focusWeights = new Map<string, number>();
   const labelKeys = new Set<string>();
 
@@ -123,27 +139,29 @@ export function routeFrameAt(tour: RouteTour, seconds: number): RouteFrame {
   let toState = overview;
   let progress = 0;
   let settled: number | null = null;
+  let closing = false;
 
   if (wrapped < first.arrivesAt) {
     toState = asState(first, 0);
     progress = wrapped / Math.max(0.001, first.arrivesAt);
-  } else if (wrapped >= last.arrivesAt + STATION_DWELL) {
+  } else if (wrapped >= last.arrivesAt + dwell) {
     fromState = asState(last, stations.length - 1);
-    progress = (wrapped - last.arrivesAt - STATION_DWELL) / ROUTE_CLOSING;
+    progress = (wrapped - last.arrivesAt - dwell) / ROUTE_CLOSING;
+    closing = true;
   } else {
     const index = Math.min(
       stations.length - 1,
-      Math.floor((wrapped - first.arrivesAt) / (STATION_DWELL + STATION_TRAVEL)),
+      Math.floor((wrapped - first.arrivesAt) / (dwell + travel)),
     );
     const station = stations[index];
     const held = wrapped - station.arrivesAt;
     fromState = asState(station, index);
-    if (held <= STATION_DWELL || index === stations.length - 1) {
+    if (held <= dwell || index === stations.length - 1) {
       toState = fromState;
       settled = index;
     } else {
       toState = asState(stations[index + 1], index + 1);
-      progress = (held - STATION_DWELL) / STATION_TRAVEL;
+      progress = (held - dwell) / travel;
     }
   }
 
@@ -164,13 +182,17 @@ export function routeFrameAt(tour: RouteTour, seconds: number): RouteFrame {
   });
   if (captionStation !== null) labelKeys.add(stations[captionStation].key);
 
-  const pathProgress = stations.length < 2
+  // Pulling back to the overview keeps the whole route drawn, so the route
+  // ends as a complete constellation rather than rewinding.
+  const pathProgress = stations.length < 2 || closing
     ? 1
     : Math.max(0, lerp(fromState.index, toState.index, eased)) / (stations.length - 1);
 
   const openingFade = 1 - Math.min(1, Math.max(0, wrapped / 0.85));
-  const closingStart = last.arrivesAt + STATION_DWELL + ROUTE_CLOSING * 0.45;
-  const closingFade = wrapped < closingStart
+  const closingStart = last.arrivesAt + dwell + ROUTE_CLOSING * 0.45;
+  // Only a looping tour dips to black before it starts over; a route that ends
+  // stays lit so its finished constellation is the last thing on screen.
+  const closingFade = !loop || wrapped < closingStart
     ? 0
     : Math.min(
         (wrapped - closingStart) / (ROUTE_CLOSING * 0.3),

@@ -172,7 +172,7 @@ test("the single authored path spans all eight layers and references real concep
   assert.match(source, /import \{ AUTHOR_PATH, AUTHOR_PATH_SET \}/);
   // The authored route drives the generic camera engine, not its own beats.
   assert.match(tourPlaybackSource, /export const AUTHOR_ROUTE = buildRouteTour\(AUTHOR_PATH\)/);
-  assert.match(sceneSource, /const routeTour = AUTHOR_ROUTE/);
+  assert.match(sceneSource, /let routeTour = AUTHOR_ROUTE/);
   assert.doesNotMatch(source, /const PERSONAL_PATH/);
   assert.doesNotMatch(tourSource, /export const TOUR_PATH/);
 });

@@ -3,21 +3,21 @@
 import { useEffect, useState } from "react";
 import { CONCEPT_BY_KEY, localizedName, type Lang } from "./cognition-model";
 import { CONCEPT_NOTES } from "./concept-notes";
-import { routeFrameAt } from "./route-tour";
+import ConstellationCard from "./constellation-card";
+import { PERSONAL_REVIEW_PACE, SHARE_PACE, buildRouteTour, routeFrameAt } from "./route-tour";
 import TourInspectCard from "./tour-inspect-card";
 import {
-  AUTHOR_ROUTE,
   createTourController,
   tourSecondsAt,
+  useTourRoute,
   type TourPlayback,
 } from "./use-tour-playback";
 
 type TourCaptionProps = {
   language: Lang;
   playback: TourPlayback;
+  onCompose: () => void;
 };
-
-const STATIONS = AUTHOR_ROUTE.stations.length;
 
 const COPY = {
   zh: {
@@ -38,12 +38,17 @@ const COPY = {
   },
 } as const;
 
-export default function TourCaption({ language, playback }: TourCaptionProps) {
+export default function TourCaption({ language, playback, onCompose }: TourCaptionProps) {
   const [station, setStation] = useState<number | null>(null);
   const [reached, setReached] = useState(-1);
   const [paused, setPaused] = useState(false);
   const [inspectKey, setInspectKey] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
   const [controller] = useState(() => createTourController(playback, setPaused, setInspectKey));
+  const active = useTourRoute(playback);
+  const { tour, personal } = active;
+  const stations = tour.stations.length;
+  const sharing = tour.pace === SHARE_PACE;
   const copy = COPY[language];
 
   useEffect(() => {
@@ -52,20 +57,29 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
     let frame = 0;
     let shown: number | null = null;
     let shownReached = -1;
+    let shownEnded = false;
     const tick = () => {
       frame = window.requestAnimationFrame(tick);
+      const current = playback.route.current.tour;
+      const count = current.stations.length;
       const seconds = tourSecondsAt(playback, performance.now());
       const routeFrame = routeFrameAt(
-        AUTHOR_ROUTE,
+        current,
         reduceMotion ? Math.floor(seconds / 4) * 4 : seconds,
       );
+      // A route that does not loop ends on its card once the camera is back out.
+      const finished = !current.pace.loop && seconds >= current.duration - 0.4;
+      if (finished !== shownEnded) {
+        shownEnded = finished;
+        setEnded(finished);
+      }
       const next = routeFrame.fade < 0.4 ? routeFrame.captionStation : null;
       if (next !== shown) {
         shown = next;
         setStation(next);
       }
       const comet = routeFrame.pathProgress > 0.015
-        ? Math.floor(routeFrame.pathProgress * (STATIONS - 1) + 0.02)
+        ? Math.floor(routeFrame.pathProgress * (count - 1) + 0.02)
         : -1;
       if (comet !== shownReached) {
         shownReached = comet;
@@ -84,6 +98,8 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A shared link plays straight through; it has no playback keys.
+      if (playback.route.current.tour.pace === SHARE_PACE) return;
       if (event.key === " ") {
         if ((event.target as HTMLElement | null)?.tagName === "BUTTON") return;
         event.preventDefault();
@@ -104,9 +120,15 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
     };
   }, [controller, playback]);
 
-  const key = station === null ? null : AUTHOR_ROUTE.stations[station].key;
+  const key = station === null ? null : tour.stations[station]?.key ?? null;
   const concept = key ? CONCEPT_BY_KEY.get(key) : undefined;
   const note = key ? CONCEPT_NOTES[key] : undefined;
+  // A visitor's own words lead; the concept's plain line is the fallback.
+  const ownNote = station === null ? "" : personal?.stations[station]?.note ?? "";
+  const replay = () => {
+    if (!personal) return;
+    controller.restart({ tour: buildRouteTour(tour.stations.map((item) => item.key), PERSONAL_REVIEW_PACE), personal });
+  };
   const pad = (value: number) => String(value).padStart(2, "0");
 
   return (
@@ -118,20 +140,33 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
           onClose={controller.closeInspect}
         />
       )}
-      <div className={paused ? "tour-caption paused" : "tour-caption"}>
+      {ended && personal && (
+        <ConstellationCard
+          language={language}
+          route={personal}
+          onReplay={replay}
+          onCompose={onCompose}
+        />
+      )}
+      <div
+        className={["tour-caption", paused && "paused", sharing && "sharing", ended && "ended"]
+          .filter(Boolean).join(" ")}
+      >
         <div
           className={concept ? "tour-caption-text visible" : "tour-caption-text"}
           aria-live="polite"
         >
           {concept && (
             <div key={concept.key} className="tour-caption-station">
-              <small>{pad(station! + 1)} / {pad(STATIONS)}</small>
+              <small>{pad(station! + 1)} / {pad(stations)}</small>
               <b>{localizedName(concept.name, language, concept.key)}</b>
-              {note && <p>{note.plain[language]}</p>}
+              {ownNote
+                ? <p className="own-note">“{ownNote}”</p>
+                : note && <p>{note.plain[language]}</p>}
             </div>
           )}
         </div>
-        <div className="tour-controls">
+        {!sharing && <div className="tour-controls">
           <button type="button" onClick={() => controller.step(-1)} aria-label={copy.previous}>
             ‹
           </button>
@@ -147,7 +182,7 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
             ›
           </button>
           <ol className="tour-progress" aria-label={copy.progress}>
-            {AUTHOR_ROUTE.stations.map((routeStation, index) => {
+            {tour.stations.map((routeStation, index) => {
               const stationConcept = CONCEPT_BY_KEY.get(routeStation.key);
               const name = stationConcept
                 ? localizedName(stationConcept.name, language, routeStation.key)
@@ -156,7 +191,7 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
                 ? "current"
                 : index <= reached ? "passed" : "";
               return (
-                <li key={routeStation.key}>
+                <li key={routeStation.key + index}>
                   <button
                     type="button"
                     className={state}
@@ -170,8 +205,8 @@ export default function TourCaption({ language, playback }: TourCaptionProps) {
               );
             })}
           </ol>
-        </div>
-        <p className="tour-hint">{copy.hint}</p>
+        </div>}
+        {!sharing && <p className="tour-hint">{copy.hint}</p>}
       </div>
     </>
   );
