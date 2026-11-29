@@ -69,9 +69,9 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 
 ## What the work contains
 
-- **179 concept nodes** spanning visible capabilities, building methods, model mechanisms, production systems, real-world action, failure conditions, foundational theory, and cognitive boundaries.
+- **201 concept nodes** spanning visible capabilities, building methods, model mechanisms, production systems, real-world action, failure conditions, foundational theory, and cognitive boundaries.
 - **8 cognitive radii** that move toward conditions of validity, not from beginner to advanced.
-- **215 semantic relations** connecting adjacent concepts and questions.
+- **270 semantic relations** connecting adjacent concepts and questions.
 - **A 50-node author path** shaped by one real project experience. It is not a recommended learning path.
 - **A deterministic tour of about 60 seconds** that unfolds along the author path.
 - **Bilingual content and sources** for every node: definition, authorial interpretation, practical significance, a question to carry forward, editorial status, review date, and references.
