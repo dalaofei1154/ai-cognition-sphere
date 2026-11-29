@@ -1,3 +1,4 @@
+import { homepage } from "../package.json";
 import { CONCEPTS, ZH_NAMES, localizedName, type Lang } from "./cognition-model";
 import { CONCEPT_NOTES } from "./concept-notes";
 
@@ -225,7 +226,13 @@ export function routePayloadFromHash(hash: string) {
 
 /** The link goes in the hash so the route never reaches a server log. */
 export async function routeLink(route: PersonalRoute, base: string) {
-  const url = base.split("#")[0] + ROUTE_HASH_PREFIX + await encodeRoute(route);
+  const current = new URL(base);
+  const shareUrl = current.protocol === "file:" ? new URL(homepage) : current;
+  if (current.protocol === "file:" && current.searchParams.get("lang") === "zh") {
+    shareUrl.searchParams.set("lang", "zh");
+  }
+  shareUrl.hash = ROUTE_HASH_PREFIX + await encodeRoute(route);
+  const url = shareUrl.href;
   return url.length < ROUTE_LINK_MAX
     ? { ok: true as const, url }
     : { ok: false as const, length: url.length };

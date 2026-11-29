@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -145,6 +145,18 @@ test("links round-trip through the hash and reject tampering", async () => {
   assert.equal((await decodeRoute("2abc")).ok, false);
   assert.equal((await decodeRoute("1<script>")).ok, false);
   assert.equal((await decodeRoute("1" + "A".repeat(5000))).ok, false);
+});
+
+test("offline shares keep the route and language without exposing a local filename", async () => {
+  const { homepage } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const parsed = parseRoute(sample).route;
+  const link = await routeLink(parsed, "file:///Users/example/Downloads/sphere.html?lang=zh&private=notes#old");
+  assert.equal(link.ok, true);
+  const url = new URL(link.url);
+  assert.equal(url.origin, new URL(homepage).origin);
+  assert.equal(url.pathname, "/");
+  assert.equal(url.search, "?lang=zh");
+  assert.deepEqual((await decodeRoute(url.hash.slice("#route=".length))).route, parsed);
 });
 
 test("the prompt lists every concept so it cannot drift from the data", () => {
