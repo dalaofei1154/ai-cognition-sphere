@@ -61,6 +61,9 @@ const TOUR_LABEL_MINIMUM = 30;
 const TOUR_LABEL_MAXIMUM = 46;
 const TOUR_LABEL_GRID_WIDTH = 64;
 const TOUR_LABEL_GRID_HEIGHT = 20;
+// The caption, playback row and hint occupy the bottom of the frame during a
+// tour; star names stay above them.
+const TOUR_CAPTION_RESERVE = 210;
 
 type SphereSceneBindings = {
   mountRef: ElementRef<HTMLDivElement>;
@@ -1814,8 +1817,12 @@ export function useSphereScene({
           }
 
           const renderedTourLabelKeys = new Set<string>();
+          const tourLabelFloor = mount.clientHeight - TOUR_CAPTION_RESERVE;
           labelCandidates.forEach((candidate) => {
             if (!activeTourLabelKeys.has(candidate.node.key)) return;
+            // Checked every frame, since the camera keeps moving labels between
+            // selection refreshes.
+            if (candidate.y + 28 > tourLabelFloor) return;
             renderedTourLabelKeys.add(candidate.node.key);
             candidate.node.label!.classList.toggle("tour-focus", candidate.explicit);
             candidate.node.label!.classList.toggle("tour-context", !candidate.explicit);

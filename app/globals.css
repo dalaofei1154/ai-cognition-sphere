@@ -1962,7 +1962,12 @@ summary:focus-visible {
   margin: 0 auto 6px;
   overflow: visible;
 }
-.constellation-ring { fill: none; stroke-width: .05; opacity: .32; }
+.constellation-ring { fill: none; stroke-width: .06; opacity: .4; }
+.constellation-core {
+  fill: #05060c;
+  stroke: rgba(242, 196, 126, .55);
+  stroke-width: .12;
+}
 .constellation-line {
   fill: none;
   stroke: rgba(236, 244, 255, .78);

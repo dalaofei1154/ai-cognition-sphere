@@ -51,25 +51,59 @@ type ConstellationCardProps = {
   onCompose: () => void;
 };
 
-const RING_SCALE = 10 / LAYERS[0].radius;
+// The finished route drawn as a star chart seen from the pole. A straight
+// front view folds the far side of the sphere onto the near side, so a long
+// route crossed itself into a tangle. Here each layer is its own ring, evenly
+// spaced so the inner layers stay legible, and each station sits at its
+// longitude on that ring. Legs within a layer follow the ring; legs between
+// layers cut across. Only the layers the route touches are drawn, spread over
+// the chart, so a route that stays near the surface does not collapse into
+// two hairline rings around six empty ones. This is what a screenshot shares.
+const OUTER_RING = 10;
+const INNER_RING = 3.6;
+const ringScale = (from: number, to: number) => {
+  const step = to > from ? Math.min(2.4, (OUTER_RING - INNER_RING) / (to - from)) : 0;
+  return (layer: number) => OUTER_RING - (layer - from) * step;
+};
 
-// The finished route drawn flat, front view: each layer a ring, each station a
-// star at its real place on the sphere. This is what a screenshot shares.
+type ChartPoint = { layer: number; angle: number; x: number; y: number };
+
+function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) => number) {
+  const end = to.x.toFixed(2) + " " + to.y.toFixed(2);
+  if (from.layer !== to.layer) return "L " + end;
+  let delta = to.angle - from.angle;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta <= -Math.PI) delta += Math.PI * 2;
+  if (Math.abs(delta) < 1e-3) return "L " + end;
+  const radius = ringRadius(from.layer).toFixed(2);
+  // The shorter way round; clockwise on screen when the longitude grows.
+  return `A ${radius} ${radius} 0 0 ${delta > 0 ? 1 : 0} ${end}`;
+}
 export default function ConstellationCard({ language, route, onReplay, onCompose }: ConstellationCardProps) {
   const [share, setShare] = useState<ShareState>({ step: "idle" });
   const copy = COPY[language];
+  const layers = route.stations.flatMap((station) => {
+    const concept = CONCEPT_BY_KEY.get(station.key);
+    return concept ? [concept.layer.id] : [];
+  });
+  const fromLayer = Math.min(...layers);
+  const toLayer = Math.max(...layers);
+  const ringRadius = ringScale(fromLayer, toLayer);
   const points = route.stations.flatMap((station) => {
     const concept = CONCEPT_BY_KEY.get(station.key);
     if (!concept) return [];
     const terms = concept.layer.terms;
     const position = conceptPosition(concept.layer.id, terms.indexOf(concept.name), terms.length);
+    const angle = Math.atan2(position.x, position.z);
+    const radius = ringRadius(concept.layer.id);
     return [{
       key: station.key,
       layer: concept.layer.id,
       color: concept.layer.color,
       name: localizedName(concept.name, language, concept.key),
-      x: position.x * RING_SCALE,
-      y: -position.y * RING_SCALE,
+      angle,
+      x: Math.sin(angle) * radius,
+      y: -Math.cos(angle) * radius,
     }];
   });
   if (!points.length) return null;
@@ -94,17 +128,19 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
   return (
     <section className="constellation-card" aria-label={route.title || copy.fallbackTitle}>
       <svg viewBox="-11 -11 22 22" role="img" aria-label={points.map((point) => point.name).join(" → ")}>
-        {LAYERS.map((layer) => (
+        <circle className="constellation-core" r={1.1} />
+        {LAYERS.filter((layer) => layer.id >= fromLayer && layer.id <= toLayer).map((layer) => (
           <circle
             key={layer.id}
             className="constellation-ring"
-            r={layer.radius * RING_SCALE}
+            r={ringRadius(layer.id)}
             stroke={layer.color}
           />
         ))}
-        <polyline
+        <path
           className="constellation-line"
-          points={points.map((point) => point.x.toFixed(2) + "," + point.y.toFixed(2)).join(" ")}
+          d={"M " + first.x.toFixed(2) + " " + first.y.toFixed(2) + " "
+            + points.slice(1).map((point, index) => legPath(points[index], point, ringRadius)).join(" ")}
         />
         {points.map((point, index) => (
           <circle
