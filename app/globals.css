@@ -1548,3 +1548,88 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sound-toggle[aria-pressed="true"] .sound-bars i { animation: none; height: 7px; }
 }
+
+/* Tour captions: station number, concept name, one plain sentence. */
+.tour-caption {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: 34px;
+  width: min(680px, calc(100% - 48px));
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.tour-caption-text {
+  min-height: 92px;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+.tour-caption-text.visible { opacity: 1; }
+.tour-caption-station { animation: tour-caption-in .6s ease; }
+.tour-caption-station small {
+  display: block;
+  color: rgba(185, 211, 255, .62);
+  font: 560 11px/1 var(--font-ui);
+  letter-spacing: .14em;
+  font-variant-numeric: tabular-nums;
+}
+.tour-caption-station b {
+  display: block;
+  margin-top: 9px;
+  color: #f4f8ff;
+  font: 500 26px/1.15 var(--font-display);
+  letter-spacing: .02em;
+  text-shadow: 0 0 18px rgba(1, 2, 8, .9), 0 0 32px rgba(120, 180, 255, .22);
+}
+.tour-caption-station p {
+  margin: 9px auto 0;
+  max-width: 560px;
+  color: rgba(222, 232, 246, .8);
+  font: 400 14px/1.55 var(--font-ui);
+  text-shadow: 0 1px 6px #010208, 0 0 16px #010208;
+}
+.tour-progress {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+}
+.tour-progress button {
+  display: block;
+  width: 9px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tour-progress button::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: 5px auto;
+  border-radius: 50%;
+  background: rgba(185, 211, 255, .2);
+  transition: background .3s ease, transform .3s ease, box-shadow .3s ease;
+}
+.tour-progress button.passed::before { background: rgba(214, 232, 255, .62); }
+.tour-progress button.current::before {
+  background: #f8fbff;
+  transform: scale(1.75);
+  box-shadow: 0 0 8px rgba(190, 222, 255, .9);
+}
+.tour-progress button:hover::before,
+.tour-progress button:focus-visible::before { background: #f2c47e; }
+.tour-progress button:focus-visible { outline: none; }
+@keyframes tour-caption-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-caption-station { animation: none; }
+}

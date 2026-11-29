@@ -15,6 +15,7 @@ import {
   type ViewMode,
 } from "./cognition-model";
 import { AUTHOR_PATH, AUTHOR_PATH_SET, tourFrameAt } from "./cognition-tour";
+import { sphericalRoutePoints } from "./route-geometry";
 import {
   CORE_RIM_FRAGMENT_SHADER,
   CORE_RIM_VERTEX_SHADER,
@@ -636,8 +637,10 @@ export function useSphereScene({
       const authorPathProgressByKey = new Map(
         pathNodes.map((node, index) => [node.key, index / (pathNodes.length - 1)]),
       );
+      // The route hugs the shells: great-circle arcs within a layer, a spiral
+      // descent between layers, never a chord through the core.
       const pathCurve = new THREE.CatmullRomCurve3(
-        pathNodes.map((node) => node.pos),
+        sphericalRoutePoints(pathNodes.map((node) => node.pos), 18),
         false,
         "centripetal",
         0.25,
@@ -700,12 +703,15 @@ export function useSphereScene({
         "position",
         new THREE.BufferAttribute(tourTrailPositions, 3),
       );
+      const tourTrailColors = new Float32Array(tourTrailCount * 3);
+      tourTrailGeometry.setAttribute("color", new THREE.BufferAttribute(tourTrailColors, 3));
       const tourTrail = new THREE.Line(
         tourTrailGeometry,
         new THREE.LineBasicMaterial({
           color: 0x9deaff,
+          vertexColors: true,
           transparent: true,
-          opacity: 0.18,
+          opacity: 0.42,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           depthTest: true,
@@ -715,6 +721,7 @@ export function useSphereScene({
         tourTrailGeometry,
         new THREE.LineBasicMaterial({
           color: 0x7bdfff,
+          vertexColors: true,
           transparent: true,
           opacity: 0.028,
           blending: THREE.AdditiveBlending,
@@ -762,6 +769,56 @@ export function useSphereScene({
       tourHead.visible = false;
       tourTrailParticles.visible = false;
       root.add(tourTrail, tourTrailInsurance, tourHead, tourTrailParticles);
+
+      // The route ahead is only a faint dotted promise; the comet head draws it.
+      const routeAheadGeometry = new THREE.BufferGeometry().setFromPoints(pathCurve.getPoints(900));
+      const routeAheadPoints = routeAheadGeometry.attributes.position.array as Float32Array;
+      const routeAheadColors = new Float32Array(routeAheadPoints.length);
+      routeAheadGeometry.setAttribute("color", new THREE.BufferAttribute(routeAheadColors, 3));
+      const routeCamera = new THREE.Vector3();
+      // Arcs that pass beside the lens would smear across the frame; fade them.
+      const nearCameraFade = (x: number, y: number, z: number) => THREE.MathUtils.smoothstep(
+        Math.hypot(x - routeCamera.x, y - routeCamera.y, z - routeCamera.z),
+        1.6,
+        4.2,
+      );
+      const routeAhead = new THREE.Line(
+        routeAheadGeometry,
+        new THREE.LineDashedMaterial({
+          color: 0x9fc8e8,
+          dashSize: 0.07,
+          gapSize: 0.11,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.16,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      routeAhead.computeLineDistances();
+      routeAhead.renderOrder = 7;
+      routeAhead.visible = false;
+      const makeRouteSprite = (color: number, size: number) => {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: nodeCoronaTexture,
+          color,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+        }));
+        sprite.scale.setScalar(size);
+        sprite.renderOrder = 12;
+        sprite.visible = false;
+        return sprite;
+      };
+      const cometHead = makeRouteSprite(0xf2fbff, 0.62);
+      const routeStart = makeRouteSprite(0xb9d3ff, 0.9);
+      const routeEnd = makeRouteSprite(0xf2c47e, 1.05);
+      routeStart.position.copy(pathCurve.getPoint(0));
+      routeEnd.position.copy(pathCurve.getPoint(1));
+      root.add(routeAhead, cometHead, routeStart, routeEnd);
 
       const starsGeometry = new THREE.BufferGeometry();
       const stars = Array.from({ length: 1500 }, (_, i) => {
@@ -1134,14 +1191,28 @@ export function useSphereScene({
         tourTrailInsurance.visible = tourTrailVisible;
         tourHead.visible = tourTrailVisible;
         tourTrailParticles.visible = tourTrailVisible;
+        if (tourFrame) {
+          routeCamera.copy(camera.position);
+          root.worldToLocal(routeCamera);
+          for (let i = 0; i < routeAheadColors.length; i += 3) {
+            const fade = nearCameraFade(routeAheadPoints[i], routeAheadPoints[i + 1], routeAheadPoints[i + 2]);
+            routeAheadColors[i] = fade;
+            routeAheadColors[i + 1] = fade;
+            routeAheadColors[i + 2] = fade;
+          }
+          routeAheadGeometry.attributes.color.needsUpdate = true;
+        }
         if (tourFrame && tourTrailVisible) {
           const head = THREE.MathUtils.clamp(tourFrame.pathProgress, 0, 1);
           for (let i = 0; i < tourTrailCount; i += 1) {
             const progress = head * i / (tourTrailCount - 1);
             const point = pathCurve.getPoint(progress);
             tourTrailPositions.set([point.x, point.y, point.z], i * 3);
+            const fade = nearCameraFade(point.x, point.y, point.z);
+            tourTrailColors.set([fade, fade, fade], i * 3);
           }
           tourTrailGeometry.attributes.position.needsUpdate = true;
+          tourTrailGeometry.attributes.color.needsUpdate = true;
           const tail = Math.max(0, head - 0.046);
           for (let i = 0; i < tourHeadCount; i += 1) {
             const progress = THREE.MathUtils.lerp(tail, head, i / (tourHeadCount - 1));
@@ -1149,7 +1220,20 @@ export function useSphereScene({
             tourHeadPositions.set([point.x, point.y, point.z], i * 3);
           }
           tourHeadGeometry.attributes.position.needsUpdate = true;
+          cometHead.position.copy(pathCurve.getPoint(head));
         }
+        const routeMarkersVisible = Boolean(tourFrame) || pathVisible;
+        routeAhead.visible = Boolean(tourFrame);
+        cometHead.visible = tourTrailVisible;
+        routeStart.visible = routeMarkersVisible;
+        routeEnd.visible = routeMarkersVisible;
+        const routeFade = tourFrame ? 1 - tourFrame.fade : 1;
+        (routeAhead.material as InstanceType<typeof THREE.LineDashedMaterial>).opacity = 0.16 * routeFade;
+        (cometHead.material as InstanceType<typeof THREE.SpriteMaterial>).opacity =
+          (0.85 + Math.sin(motionTime * 5.2) * 0.12) * routeFade;
+        (routeStart.material as InstanceType<typeof THREE.SpriteMaterial>).opacity = 0.7 * routeFade;
+        (routeEnd.material as InstanceType<typeof THREE.SpriteMaterial>).opacity =
+          (tourFrame && tourFrame.pathProgress < 0.985 ? 0.42 : 0.85) * routeFade;
 
         const shellPulseAge = time - shellPulseStart;
         const shellPulse = shellPulseAge >= 0 && shellPulseAge <= 0.26
@@ -1160,6 +1244,10 @@ export function useSphereScene({
           : "0";
 
         const sceneDepth = tourFrame?.depth ?? depthProgress;
+        // On approach the tour clears the scaffolding so the route is the subject.
+        const tourGridPresence = tourFrame
+          ? THREE.MathUtils.smoothstep(tourFrame.distance, 18.5, 21.6)
+          : 1;
         shells.forEach((shell, index) => {
           const material = shell.material as InstanceType<typeof THREE.MeshBasicMaterial>;
           if (currentViewMode === "path" && !touring) {
@@ -1179,13 +1267,14 @@ export function useSphereScene({
                 );
           }
           const shellReveal = layerReveal(index + 1, entranceSeconds);
-          material.opacity *= shellReveal;
+          material.opacity *= shellReveal * tourGridPresence;
           // A brief brightening as each ring arrives gives the reveal its sweep.
           const ringFlash = entranceFinished ? 0 : Math.sin(shellReveal * Math.PI) * 0.5;
           ringMaterials[index].opacity = Math.min(
             0.34 + ringFlash,
             ((index === 7 ? 0.2 : 0.11) + material.opacity * 4) * shellReveal + ringFlash,
-          );
+          ) * tourGridPresence;
+          shell.visible = tourGridPresence > 0.002;
           shell.scale.setScalar(
             !reduceMotion && structureDepthActive && shellPulseLayer === index + 1
               ? 1 + shellPulse * 0.014
@@ -1306,13 +1395,14 @@ export function useSphereScene({
             const tourLayerPresence = Math.exp(
               -Math.pow((sceneDepth - node.layer.id) / 1.65, 2),
             );
+            const offRoute = node.authorPath ? 1 : 0.32;
             stellarOpacity = boundary
               ? 0.52 + tourWeight * 0.46
-              : 0.16 + tourLayerPresence * 0.24 + tourWeight * 0.62;
+              : (0.16 + tourLayerPresence * 0.24) * offRoute + tourWeight * 0.62;
             stellarActivity = 0.1 + tourLayerPresence * 0.18 + tourWeight * 0.72;
             haloMaterial.opacity = boundary
               ? 0.24 + tourWeight * 0.62
-              : 0.038 + tourLayerPresence * 0.065 + tourWeight * 0.54;
+              : (0.038 + tourLayerPresence * 0.065) * offRoute + tourWeight * 0.54;
           } else if (selectedNodeKey) {
             stellarOpacity = isSelected ? 1 : isConnected ? 0.9 : 0.055;
             stellarActivity = isSelected ? 1 : isConnected ? 0.52 : 0.08;
@@ -1498,6 +1588,7 @@ export function useSphereScene({
             && (touring || frontFacing)
             && (touring || layerLabelReady)
             && (touring || pathOverviewLabel)
+            && (!touring || explicitTourLabel || (node.authorPath && (authorVisited || pathProximity > 0.25)))
           ) {
             const screenCenter = 1 - Math.min(1, Math.hypot(projected.x, projected.y));
             const tourDepthCue = THREE.MathUtils.clamp((1 - projected.z) * 0.5, 0, 1);
@@ -1800,6 +1891,7 @@ export function useSphereScene({
         coreCoronaTexture.dispose();
         flareTexture.dispose();
         ringGeometries.forEach((geometry) => geometry.dispose());
+        routeAheadGeometry.dispose();
         ringMaterials.forEach((ringMaterial) => ringMaterial.dispose());
         bloomPass.dispose();
         composer.dispose();

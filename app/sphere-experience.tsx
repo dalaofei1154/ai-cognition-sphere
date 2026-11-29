@@ -19,6 +19,7 @@ import ConceptSearch from "./concept-search";
 import ModelNotePanel from "./model-note-panel";
 import { clampDepth } from "./sphere-visuals";
 import SoundToggle from "./sound-toggle";
+import TourCaption from "./tour-caption";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
@@ -796,6 +797,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </span>
       </div>
 
+      {isTouring && <TourCaption language={language} startedAtRef={tourStartedAtRef} />}
       {isTouring && (
         <button
           ref={tourExitRef}
