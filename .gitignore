@@ -17,3 +17,6 @@ npm-debug.log*
 
 # Generated standalone releases belong in GitHub Releases.
 /AI-Cognition-Sphere-v*.html
+
+# Local preview launch config for the desktop agent.
+/.claude/

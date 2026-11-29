@@ -6,13 +6,13 @@
 
 An AI cognition map you can enter. It begins with visible capabilities, then moves inward through models, systems, real-world action, failure conditions, foundational theory, and questions that remain unresolved at the boundary.
 
-[Enter the 3D sphere](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev) · [Open the readable index](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read) · **[Download the offline edition](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v1.0.0/AI-Cognition-Sphere-v1.0.0-Universal-Offline.zip)** · [View the v1.0.0 release](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v1.0.0)
+[Enter the 3D sphere](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev) · [Open the readable index](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read) · **[Download the offline edition](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v2.0.0/AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip)** · [View the v2.0.0 release](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v2.0.0)
 
 ![AI Cognition Sphere: from visible capabilities to cognitive boundaries](public/readme/en-overview.webp)
 
 ### Use it offline
 
-Download and extract `AI-Cognition-Sphere-v1.0.0-Universal-Offline.zip`, then open `AI-Cognition-Sphere-v1.0.0.html` in a current desktop browser. The same package works on Windows and macOS without installation, Node.js, or a network connection. The repository's **Code → Download ZIP** option contains the source code; use the offline-edition link above for the ready-to-open version.
+Download and extract `AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip`, then open `AI-Cognition-Sphere-v2.0.0.html` in a current desktop browser. The same package works on Windows and macOS without installation, Node.js, or a network connection. The repository's **Code → Download ZIP** option contains the source code; use the offline-edition link above for the ready-to-open version.
 
 ## Why this sphere exists
 
@@ -69,12 +69,12 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 
 ## What the work contains
 
-- **179 concept nodes** spanning visible capabilities, building methods, model mechanisms, production systems, real-world action, failure conditions, foundational theory, and cognitive boundaries.
+- **201 concept nodes** spanning visible capabilities, building methods, model mechanisms, production systems, real-world action, failure conditions, foundational theory, and cognitive boundaries.
 - **8 cognitive radii** that move toward conditions of validity, not from beginner to advanced.
-- **215 semantic relations** connecting adjacent concepts and questions.
+- **270 semantic relations** connecting adjacent concepts and questions.
 - **A 50-node author path** shaped by one real project experience. It is not a recommended learning path.
-- **A deterministic tour of about 60 seconds** that unfolds along the author path.
-- **Bilingual content and sources** for every node: definition, authorial interpretation, practical significance, a question to carry forward, editorial status, review date, and references.
+- **A guided constellation tour** that traces the author’s 50 stations across the sphere. A comet marks the current leg, and captions introduce each concept.
+- **Bilingual content and sources** for every node: a plain-language introduction, definition, authorial interpretation, practical significance, a question to carry forward, editorial status, review date, and references.
 - **A readable index** containing every node and source without requiring WebGL.
 - **Shareable state** for concepts, views, layers, and language through the URL.
 
@@ -85,6 +85,26 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 ![Definitions, authorial interpretation, sources, and related concepts inside a node](public/readme/en-concept-detail.webp)
 
 *Every node can be opened to reveal its definition, interpretation, next question, editorial status, references, and local relations.*
+
+## Follow a tour or map your own path
+
+Choose **Start tour** to follow the author’s path. Click a progress dot or press an arrow key to jump between stations. Press Space to pause, or click a star to read its concept card. Choose **Resume tour** to continue from the same spot.
+
+1. Choose **Map my path** and copy the prompt. Paste it into the AI you normally use, add your own account of working with AI, and ask it to pick concepts from the supplied list.
+2. Paste the whole reply back into the sphere. Check the station preview and any skipped lines, then choose **Play my path**. To try a route straight away, paste this example into the same box.
+
+   ```text
+   ACS-PATH 1
+   title: Giving my chatbot sources
+   1:CHATBOT | I asked for a summary
+   1:PROMPT | I narrowed the question
+   2:RAG | I added my project notes
+   ```
+
+   Each station uses `layer:KEY` from the prompt’s concept list. Add `| note` to give the station its own caption. A route needs 3–20 recognized stations. The title and notes are optional. Titles longer than 40 characters and notes longer than 60 are shortened.
+3. The tour ends on a constellation card. Its route type combines four ranks and four navigation styles. The rank comes from the second-deepest station. The style depends on the number of stations and how the route moves between layers. The card shows a rarity based on simulated routes and can award the *All-Sky* and *Traverser* badges.
+
+**Privacy and sharing.** Your story goes only to the AI you choose. The sphere processes the pasted route in your browser and does not upload or store it. Choose **Copy link** on the constellation card to share. The offline edition also creates a link to the public website. The confirmation tells you how many notes the link includes. Anyone who opens it can read the route title and notes and play a shorter tour. The route stays in the `#route=` fragment, which browsers omit from server requests. If the link reaches 1,800 characters, shorten the notes or remove a station and try again.
 
 ## Where to begin
 
@@ -133,7 +153,7 @@ You can also correct a concept, add a source, or propose a different relation be
 
 Open sourcing this project is not an attempt to make everyone accept the same map. It is an attempt to make different experiences visible, comparable, and discussable.
 
-`v1.0` presents only the author path. New paths and structural proposals can begin as content proposals; see [CONTRIBUTING.md](CONTRIBUTING.md) for the current process.
+You can share a personal route from its constellation card. To propose a path or a structural change for inclusion in the project, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Contributors may use AI tools, but remain responsible for the accuracy, sourcing, and licensing of their submissions. Large batches of AI-generated material will not be merged without line-by-line review.
 
@@ -144,7 +164,8 @@ The project keeps its cognitive content, 3D scene, and interface state separate:
 - `app/cognition-model.ts` — cognitive layers, concept nodes, and semantic relations.
 - `app/concept-notes.ts` — concept explanations, editorial status, and questions to carry forward.
 - `app/concept-sources.ts` — reference sources.
-- `app/cognition-tour.ts` — the author path and deterministic tour.
+- `app/cognition-tour.ts` and `app/route-tour.ts` — the author path and the camera timeline used by both author and personal tours.
+- `app/personal-route.ts` and `app/route-archetype.ts` — route text, share links, and the route types shown on constellation cards.
 - `app/use-sphere-scene.ts` — 3D scene, camera, and animation lifecycle.
 - `app/sphere-experience.tsx` — interface state and interaction entry points.
 - `app/readable-index.tsx` and `app/read/` — the readable index, sharing the same content model as the sphere.
@@ -153,7 +174,7 @@ This separation allows the cognitive structure to be reviewed independently, the
 
 ## Current version
 
-`v1.0.0` is the first public baseline of the work.
+`v2.0.0` introduces the star chart, guided constellation tours, and personal routes. [Changelog](CHANGELOG.md)
 
 The primary experience is designed for a large desktop browser. It is an interactive authored work first, while also providing a readable index, a universal offline edition, and automated verification.
 

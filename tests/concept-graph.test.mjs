@@ -26,6 +26,7 @@ const offlineBuildSource = await readFile(new URL("../scripts/build-offline.mjs"
 const offlinePackageSource = await readFile(new URL("../scripts/package-offline.mjs", import.meta.url), "utf8");
 const source = [modelSource, visualSource, uiSource, sceneSource].join("\n");
 const tourSource = await readFile(new URL("../app/cognition-tour.ts", import.meta.url), "utf8");
+const tourPlaybackSource = await readFile(new URL("../app/use-tour-playback.ts", import.meta.url), "utf8");
 const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 const layerBlock = source.match(/const LAYERS:[\s\S]*?\n\];/)?.[0] ?? "";
 const relationBlock = source.match(/const RELATIONS:[\s\S]*?\n\];/)?.[0] ?? "";
@@ -61,7 +62,7 @@ const translatedNames = new Set(
 test("every semantic relation references an existing concept", () => {
   const invalid = relations.filter(({ source, target }) => !concepts.has(source) || !concepts.has(target));
   assert.deepEqual(invalid, []);
-  assert.equal(relations.length, 215);
+  assert.equal(relations.length, 270);
 });
 
 test("the graph uses the intended high-confidence relation semantics", () => {
@@ -168,7 +169,10 @@ test("the single authored path spans all eight layers and references real concep
     [...new Set(authorPath.map((key) => Number(key.split(":", 1)[0])))],
     [1, 2, 3, 4, 5, 6, 7, 8],
   );
-  assert.match(source, /import \{ AUTHOR_PATH, AUTHOR_PATH_SET, tourFrameAt \}/);
+  assert.match(source, /import \{ AUTHOR_PATH, AUTHOR_PATH_SET \}/);
+  // The authored route drives the generic camera engine, not its own beats.
+  assert.match(tourPlaybackSource, /export const AUTHOR_ROUTE = buildRouteTour\(AUTHOR_PATH\)/);
+  assert.match(sceneSource, /let routeTour = AUTHOR_ROUTE/);
   assert.doesNotMatch(source, /const PERSONAL_PATH/);
   assert.doesNotMatch(tourSource, /export const TOUR_PATH/);
 });
@@ -197,7 +201,7 @@ test("structure and author path are the only public view modes", () => {
   assert.match(source, /const pathMode = currentViewMode === "path"/);
   assert.match(source, /\["path", copy\.pathMode\]/);
   assert.match(uiSource, /pathMode: "作者路径"/);
-  assert.match(uiSource, /pathMode: "AUTHOR PATH"/);
+  assert.match(uiSource, /pathMode: "Author path"/);
   assert.doesNotMatch(uiSource, /ONE PATH|探索路径/);
   assert.doesNotMatch(source, /\["stellar", copy\.stellarMode\]/);
   assert.doesNotMatch(source, /pathOn|setPathOn/);
@@ -438,7 +442,7 @@ test("readable-content stable covers every concept in the cognition graph", () =
   const expected = [...concepts].sort();
   const noteKeys = [...conceptNotesSource.matchAll(/^  "([^"]+)": note\(\{/gm)]
     .map((match) => match[1]);
-  assert.equal(noteKeys.length, 179);
+  assert.equal(noteKeys.length, 201);
   assert.deepEqual(noteKeys.slice().sort(), expected);
 
   const directEdges = new Set(
@@ -472,12 +476,18 @@ test("readable-content stable covers every concept in the cognition graph", () =
       assert.ok(sourceKeys.has(sourceKey), `${key} points to unknown source ${sourceKey}`);
     }
   });
-  assert.match(conceptNotesSource, /reviewedAt: "2026-08-06"/);
+  // Notes carry the baseline review date unless a concept was re-reviewed later,
+  // in which case it states its own date.
+  assert.match(conceptNotesSource, /reviewedAt: input\.reviewedAt \?\? "2026-08-06"/);
+  for (const date of conceptNotesSource.match(/reviewedAt: "[^"]+"/g) ?? []) {
+    assert.match(date, /reviewedAt: "\d{4}-\d{2}-\d{2}"/);
+  }
   assert.match(conceptSourcesSource, /satisfies Record<string, ConceptSource>/);
 });
 
 test("readable concept notes keep the four-step sequence visible", () => {
-  assert.match(uiSource, /what: "是什么"/);
+  assert.match(uiSource, /plain: "一句话"/);
+  assert.match(uiSource, /what: "准确定义"/);
   assert.match(uiSource, /why: "为什么"/);
   assert.match(uiSource, /utility: "有什么用"/);
   assert.match(uiSource, /inquiry: "继续追问"/);
@@ -485,6 +495,7 @@ test("readable concept notes keep the four-step sequence visible", () => {
   assert.match(uiSource, /inwardRelation: "↓ 向内延伸"/);
   assert.match(uiSource, /sameLayerRelation: "→ 同层关联"/);
   assert.match(uiSource, /outwardRelation: "↑ 返回外层"/);
+  assert.match(uiSource, /selectedNote\.plain\[language\]/);
   assert.match(uiSource, /selectedNote\.definition\[language\]/);
   assert.match(uiSource, /selectedNote\.why\[language\]/);
   assert.match(uiSource, /selectedNote\.utility\[language\]/);
@@ -494,6 +505,7 @@ test("readable concept notes keep the four-step sequence visible", () => {
   assert.match(uiSource, /className="deeper-links"/);
   assert.match(uiSource, /className="relation-depth-tag"/);
   assert.match(styles, /\.concept-reading/);
+  assert.match(styles, /\.concept-plain/);
   assert.match(styles, /\.concept-inquiry/);
   assert.match(styles, /\.relation-depth-tag/);
 });
@@ -521,24 +533,27 @@ test("concept, view, layer and language states have shareable URLs", () => {
   assert.match(uiSource, /useRef<Lang>\("en"\)/);
   assert.match(uiSource, /nextLanguage === "zh" \? "zh" : null/);
   assert.match(readablePageSource, /params\?\.lang === "zh" \? "zh" : "en"/);
+  assert.ok(uiSource.includes("new URLSearchParams({ concept: selectedConcept.key, lang: language })"));
+  assert.ok(uiSource.includes('offlineMode ? new URL(`?${query}`, homepage).href : window.location.href'));
+  assert.match(uiSource, /navigator\.share\(\{ title, url \}\)/);
   assert.match(uiSource, /navigator\.clipboard\.writeText\(url\)/);
   assert.match(readableComponentSource, /new URLSearchParams\(\{ concept: concept\.key \}\)/);
 });
 
 test("public version stays consistent across public surfaces", () => {
-  assert.equal(packageManifest.version, "1.0.0");
-  assert.match(uiSource, /<em>v1\.0<\/em>/);
-  assert.match(uiSource, /AI COGNITION SPHERE/);
+  assert.equal(packageManifest.version, "2.0.0");
+  assert.match(uiSource, /<em>v2\.0<\/em>/);
+  assert.match(uiSource, /AI Cognition Sphere/);
   assert.doesNotMatch([uiSource, readableIndexSource].join("\n"), /atlas/i);
-  assert.match(readmeSource, /`v1\.0\.0` is the first public baseline/);
-  assert.match(offlineBuildSource, /AI-Cognition-Sphere-v1\.0\.0\.html/);
+  assert.ok(readmeSource.includes(`/releases/download/v${packageManifest.version}/AI-Cognition-Sphere-v${packageManifest.version}-Universal-Offline.zip`));
+  assert.match(offlineBuildSource, /AI-Cognition-Sphere-v2\.0\.0\.html/);
   assert.match(offlineBuildSource, /read\.html/);
   assert.match(offlineBuildSource, /path\.join\(projectRoot, "dist", outputFileName\)/);
   assert.match(offlineBuildSource, /var process = \{ env: \{ NODE_ENV: "production" \} \};/);
   assert.match(offlineBuildSource, /React\.createElement\(SphereExperience, \{ offlineMode: true \}\)/);
   assert.match(offlineBuildSource, /React\.createElement\(ReadableIndex, \{ language, offlineMode: true \}\)/);
   assert.match(uiSource, /\? language === "zh" \? "read\.html\?lang=zh" : "read\.html"/);
-  assert.match(readableComponentSource, /offlineMode \? "AI-Cognition-Sphere-v1\.0\.0\.html" : "\/"/);
+  assert.match(readableComponentSource, /offlineMode \? "AI-Cognition-Sphere-v2\.0\.0\.html" : "\/"/);
   assert.equal(packageManifest.scripts["build:offline"], "npm run build && node scripts/build-offline.mjs");
   assert.equal(packageManifest.scripts["package:offline"], "npm run build:offline && node scripts/package-offline.mjs");
   assert.match(offlinePackageSource, /SHA256SUMS\.txt/);

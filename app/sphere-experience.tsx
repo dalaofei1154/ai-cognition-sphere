@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { homepage } from "../package.json";
 import {
   CONCEPTS,
   CONCEPT_BY_KEY,
@@ -12,12 +13,19 @@ import {
   type Lang,
   type ViewMode,
 } from "./cognition-model";
+import BranchLegend from "./branch-legend";
 import ConceptEvidence from "./concept-evidence";
 import { CONCEPT_NOTES } from "./concept-notes";
 import ConceptSearch from "./concept-search";
+import ModelNotePanel from "./model-note-panel";
 import { clampDepth } from "./sphere-visuals";
+import SoundToggle from "./sound-toggle";
+import LanguageSwitch from "./language-switch";
+import PersonalRouteLayer from "./personal-route-layer";
+import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
+import { useTourPlayback } from "./use-tour-playback";
 
 type SphereExperienceProps = {
   offlineMode?: boolean;
@@ -40,6 +48,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const [showModelNote, setShowModelNote] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isTouring, setIsTouring] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const activeLayerRef = useRef(0);
   const autoRotateRef = useRef(true);
@@ -51,11 +60,20 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const overviewResetPendingRef = useRef(false);
   const isTouringRef = useRef(false);
   const tourStartedAtRef = useRef(0);
+  const tourPlayback = useTourPlayback(tourStartedAtRef);
+  const entranceReplayRef = useRef(0);
   const tourTriggerRef = useRef<HTMLButtonElement>(null);
   const tourExitRef = useRef<HTMLButtonElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const tourReturnRef = useRef<SphereReturnContext | null>(null);
   const relationReturnRef = useRef<SphereReturnContext | null>(null);
+  useEffect(() => { activeLayerRef.current = activeLayer; }, [activeLayer]);
+  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
+  useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
+  useEffect(() => { selectedKeyRef.current = selectedKey; }, [selectedKey]);
+  useEffect(() => { languageRef.current = language; }, [language]);
+
+  // Restore deep links after the initial ref sync and before the scene starts.
   const updateUrl = useSphereUrlState({
     languageRef,
     viewModeRef,
@@ -74,11 +92,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     setArrivalLayer,
   });
 
-  useEffect(() => { activeLayerRef.current = activeLayer; }, [activeLayer]);
-  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
-  useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
-  useEffect(() => { selectedKeyRef.current = selectedKey; }, [selectedKey]);
-  useEffect(() => { languageRef.current = language; }, [language]);
   useEffect(() => {
     if (arrivalLayer === null) return;
     const timer = window.setTimeout(() => setArrivalLayer(null), 1800);
@@ -195,10 +208,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   };
 
   const shareCurrentView = async () => {
-    const url = window.location.href;
-    const title = selectedConcept
-      ? localizedName(selectedConcept.name, language, selectedConcept.key)
-      : language === "zh" ? "AI 认知边界球体" : "AI Cognition Sphere";
+    if (!selectedConcept) return;
+    const query = new URLSearchParams({ concept: selectedConcept.key, lang: language });
+    const url = offlineMode ? new URL(`?${query}`, homepage).href : window.location.href;
+    const title = localizedName(selectedConcept.name, language, selectedConcept.key);
     try {
       if (navigator.share) await navigator.share({ title, url });
       else await navigator.clipboard.writeText(url);
@@ -281,21 +294,28 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     depthProgressRef,
     overviewResetPendingRef,
     isTouringRef,
-    tourStartedAtRef,
+    tourPlayback,
+    entranceReplayRef,
     setWebglFailed,
     setShowScrollHint,
     setActiveLayer,
     setArrivalLayer,
     chooseConcept,
-    exitTour,
   });
 
   const selectedLayer = activeLayer ? LAYERS[activeLayer - 1] : null;
+  const { soundOn, toggleSound } = useCosmicScore({
+    activeLayer,
+    selectedKey,
+    atOverview: !selectedKey && activeLayer === 0 && !isTouring && !webglFailed,
+    entranceReplayRef,
+  });
+
   const copy = {
     zh: {
       count: "概念节点",
       relations: "条语义关系",
-      eyebrow: "从表象到边界 · 认知结构原型",
+      eyebrow: "从表象，到边界",
       titleA: "AI 不是一条",
       titleB: "越来越难的直线",
       ledeA: "向内，不是变得“高级”，而是不断追问能力成立的条件。",
@@ -309,7 +329,8 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       localMap: "局部关系图",
       reading: "概念阅读 · 局部关系",
       close: "关闭关系图",
-      what: "是什么",
+      plain: "一句话",
+      what: "准确定义",
       why: "为什么",
       utility: "有什么用",
       inquiry: "继续追问",
@@ -342,6 +363,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       pause: "暂停旋转",
       rotate: "自动旋转",
       tour: "开始漫游",
+      mapPath: "生成我的路径",
       exitTour: "退出漫游",
       viewMode: "视图模式",
       structureMode: "结构",
@@ -367,9 +389,9 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       center: "未知核心",
     },
     en: {
-      count: "CONCEPT NODES",
-      relations: "SEMANTIC RELATIONS",
-      eyebrow: "FROM SURFACE TO BOUNDARY · COGNITION PROTOTYPE",
+      count: "concepts",
+      relations: "relations",
+      eyebrow: "From the surface to the boundary",
       titleA: "AI is not a line",
       titleB: "that simply gets harder",
       ledeA: "Moving inward means asking what conditions make capability possible.",
@@ -377,53 +399,55 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       layerColor: "COLOR: COGNITIVE LAYER",
       nodeSize: "SIZE: STRUCTURAL ROLE",
       glow: "GLOW: ACTIVE FOCUS",
-      radius: "COGNITIVE RADIUS",
+      radius: "Cognitive radius",
       direction: "OUT → IN",
-      all: "ALL STRUCTURE",
-      localMap: "LOCAL RELATION MAP",
-      reading: "CONCEPT READING · LOCAL MAP",
+      all: "Whole sphere",
+      localMap: "Local relations",
+      reading: "Concept and local relations",
       close: "Close relation map",
-      what: "WHAT IT IS",
-      why: "WHY IT MATTERS",
-      utility: "WHAT IT ENABLES",
-      inquiry: "KEEP QUESTIONING",
-      relatedConcepts: "RELATED CONCEPTS",
+      plain: "In short",
+      what: "Precise definition",
+      why: "Why it matters",
+      utility: "What it enables",
+      inquiry: "Keep questioning",
+      relatedConcepts: "Related concepts",
       inwardRelation: "↓ MOVE INWARD",
       sameLayerRelation: "→ SAME LAYER",
       outwardRelation: "↑ RETURN OUTWARD",
-      from: "OUTER LINKS",
-      onward: "SAME / INNER LINKS",
-      noUpstream: "NO OUTER LINKS",
-      noDownstream: "NO SAME OR INNER LINKS",
+      from: "Outer links",
+      onward: "Same or inner links",
+      noUpstream: "No outer links",
+      noDownstream: "No same or inner links",
       relationNote: "Only author-defined first-order links are highlighted. Select a relation to continue.",
-      share: "SHARE CURRENT VIEW",
-      copied: "LINK COPIED",
-      textIndex: "TEXT INDEX",
+      share: "Copy link to this view",
+      copied: "Link copied",
+      textIndex: "Text index",
       webglFallback: "The 3D sphere is unavailable in this environment.",
-      openTextIndex: "OPEN THE READABLE TEXT VERSION",
-      modelNote: "MODEL NOTE",
+      openTextIndex: "Open the readable text version",
+      modelNote: "About the model",
       modelNoteTitle: "A cognitive model, not the only taxonomy",
       modelNoteA: "Layers and relations are organized around the conditions that make AI capability possible. They include authorial judgment.",
       modelNoteB: "The map focuses on capability formation, production systems, real-world action, failure, theory, and cognitive boundaries. It is not a complete map of AI's social impacts.",
       modelNoteC: "Relations are author-defined first-order semantic links. Their direction, basis, and contested status will continue to be reviewed.",
       closeModelNote: "Close model note",
-      search: "SEARCH",
-      structure: "STRUCTURE",
+      search: "Search",
+      structure: "Structure",
       structureTitle: "Radius encodes cognitive depth; lines encode defined relations.",
       structureText: "Angle separates paths; stellar glow reveals the currently awakened region.",
       nodes: "candidate concepts · camera entered this cognitive radius",
-      branches: ["GENERATE", "BUILD", "MODEL", "PRODUCT", "REALITY", "FAILURE", "THEORY", "BOUNDARY"],
-      pause: "PAUSE",
-      rotate: "AUTO ROTATE",
-      tour: "START TOUR",
-      exitTour: "EXIT TOUR",
-      viewMode: "VIEW MODE",
-      structureMode: "STRUCTURE",
-      pathMode: "AUTHOR PATH",
+      branches: ["Generate", "Build", "Model", "Product", "Reality", "Failure", "Theory", "Boundary"],
+      pause: "Pause",
+      rotate: "Auto-rotate",
+      tour: "Start tour",
+      mapPath: "Map my path",
+      exitTour: "Exit tour",
+      viewMode: "View mode",
+      structureMode: "Structure",
+      pathMode: "Author path",
       pathTitle: "The author path separates from the concept structure.",
       pathText: "It records one route inward from practical questions, not a prescribed learning order.",
-      scrollHint: "SCROLL INWARD · ASK WHAT MAKES CAPABILITY POSSIBLE",
-      boundaryHint: "COGNITIVE BOUNDARY AHEAD · KEEP SCROLLING",
+      scrollHint: "Scroll inward to ask what makes capability possible",
+      boundaryHint: "The cognitive boundary is ahead. Keep scrolling.",
       arrivals: [
         "",
         "What you first encounter is only the surface of capability.",
@@ -435,9 +459,9 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         "Engineering questions reveal probability, causality, control, and epistemology beneath them.",
         "You reach no final answer, but a boundary where explanation begins to lose certainty.",
       ],
-      controls: "DRAG ROTATE · SCROLL DEPTH · HOVER NAME · SELECT NODE",
-      zoomControls: "DRAG ROTATE · SCROLL ZOOM · HOVER NAME · SELECT NODE",
-      relationControls: "RELATION MAP OPEN · CLOSE TO RESUME DEPTH",
+      controls: "Drag to rotate, scroll to move inward, select a node to read it",
+      zoomControls: "Drag to rotate, scroll to zoom, select a node to read it",
+      relationControls: "Close the relation map to keep moving inward",
       center: "UNKNOWN CORE",
     },
   }[language];
@@ -452,6 +476,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   return (
     <main
       className={isTouring ? "experience touring" : "experience"}
+      data-first-view={!isTouring && showScrollHint && activeLayer === 0 && !selectedKey ? "" : undefined}
       lang={language === "zh" ? "zh-CN" : "en"}
     >
       <div
@@ -487,8 +512,8 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
-          AI COGNITION SPHERE
-          <em>v1.0</em>
+          AI Cognition Sphere
+          <em>v2.0</em>
         </div>
         <div className="top-actions">
           <div className="counter">
@@ -513,22 +538,8 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           >
             {copy.modelNote}
           </button>
-          <div className="language-switch" aria-label="Language">
-            <button
-              className={language === "zh" ? "active" : ""}
-              onClick={() => changeLanguage("zh")}
-              aria-pressed={language === "zh"}
-            >
-              中文
-            </button>
-            <button
-              className={language === "en" ? "active" : ""}
-              onClick={() => changeLanguage("en")}
-              aria-pressed={language === "en"}
-            >
-              EN
-            </button>
-          </div>
+          <SoundToggle language={language} on={soundOn} onToggle={toggleSound} />
+          <LanguageSwitch language={language} onChange={changeLanguage} />
         </div>
       </header>
 
@@ -541,16 +552,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       )}
 
       {showModelNote && (
-        <aside className="model-note-panel">
-          <div className="model-note-head">
-            <span>{copy.modelNote}</span>
-            <button onClick={() => setShowModelNote(false)} aria-label={copy.closeModelNote}>×</button>
-          </div>
-          <h2>{copy.modelNoteTitle}</h2>
-          <p>{copy.modelNoteA}</p>
-          <p>{copy.modelNoteB}</p>
-          <p>{copy.modelNoteC}</p>
-        </aside>
+        <ModelNotePanel
+          heading={copy.modelNote}
+          closeLabel={copy.closeModelNote}
+          title={copy.modelNoteTitle}
+          paragraphs={[copy.modelNoteA, copy.modelNoteB, copy.modelNoteC]}
+          onClose={() => setShowModelNote(false)}
+        />
       )}
 
       <section className={activeLayer > 0 || selectedKey ? "intro compact" : "intro"}>
@@ -604,6 +612,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           <h2>{localizedName(selectedConcept.name, language, selectedConcept.key)}</h2>
           {selectedNote ? (
             <div className="concept-reading">
+              <section className="concept-plain">
+                <small>{copy.plain}</small>
+                <p>{selectedNote.plain[language]}</p>
+              </section>
               <section>
                 <small>{copy.what}</small>
                 <p>{selectedNote.definition[language]}</p>
@@ -736,14 +748,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </p>
       </section>
 
-      <nav className="branches" aria-label="Exploration branches">
-        {copy.branches.map((branch, index) => (
-          <span key={branch}>
-            <i style={{ background: LAYERS[index].color }} />
-            {branch}
-          </span>
-        ))}
-      </nav>
+      <BranchLegend branches={copy.branches} />
 
       <div className="controls">
         <button onClick={() => setAutoRotate((value) => {
@@ -776,6 +781,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         >
           {copy.tour}
         </button>
+        <button className="route-compose-trigger" onClick={() => setComposeOpen(true)}>{copy.mapPath}</button>
         <span>
           {selectedKey
             ? copy.relationControls
@@ -785,6 +791,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </span>
       </div>
 
+      <PersonalRouteLayer
+        language={language} playback={tourPlayback} touring={isTouring}
+        open={composeOpen} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+      />
       {isTouring && (
         <button
           ref={tourExitRef}

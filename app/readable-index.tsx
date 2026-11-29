@@ -11,11 +11,12 @@ const COPY = {
     intro: "This reading path does not depend on WebGL or spatial interaction. It moves through eight layers, from visible capabilities to cognitive boundaries, while distinguishing established concepts from authorial interpretations and boundary propositions.",
     layerNav: "Cognitive layers",
     reviewed: "Reviewed",
-    what: "WHAT IT IS",
-    why: "WHY IT MATTERS",
-    utility: "WHAT IT IS USEFUL FOR",
-    inquiry: "A QUESTION TO CARRY FORWARD",
-    sources: "REFERENCES",
+    plain: "In short",
+    what: "Precise definition",
+    why: "Why it matters",
+    utility: "What it is useful for",
+    inquiry: "A question to carry forward",
+    sources: "References",
     open: "Open in the 3D sphere ↗",
   },
   zh: {
@@ -25,7 +26,8 @@ const COPY = {
     intro: "这是不依赖 WebGL 和空间操作的阅读入口。内容按从能力表象到认知边界的八层结构组织；“作者解释”与“边界命题”明确标出，不与已建立概念混同。",
     layerNav: "认知层级",
     reviewed: "复核",
-    what: "是什么",
+    plain: "一句话",
+    what: "准确定义",
     why: "为什么",
     utility: "有什么用",
     inquiry: "继续追问",
@@ -63,7 +65,7 @@ function conceptId(key: string) {
 
 export default function ReadableIndex({ language, offlineMode = false }: ReadableIndexProps) {
   const copy = COPY[language];
-  const sphereFile = offlineMode ? "AI-Cognition-Sphere-v1.0.0.html" : "/";
+  const sphereFile = offlineMode ? "AI-Cognition-Sphere-v2.0.0.html" : "/";
   const languageQuery = language === "zh" ? "lang=zh" : "";
   const sphereHomeHref = languageQuery ? `${sphereFile}?${languageQuery}` : sphereFile;
 
@@ -120,6 +122,7 @@ export default function ReadableIndex({ language, offlineMode = false }: Readabl
                       </summary>
                       <div className="reading-content">
                         <div className="reading-copy">
+                          <section className="reading-plain"><small>{copy.plain}</small><p>{note.plain[language]}</p></section>
                           <section><small>{copy.what}</small><p>{note.definition[language]}</p></section>
                           <section><small>{copy.why}</small><p>{note.why[language]}</p></section>
                           <section><small>{copy.utility}</small><p>{note.utility[language]}</p></section>

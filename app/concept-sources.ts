@@ -55,8 +55,8 @@ export const CONCEPT_SOURCES = {
     kind: "official",
   },
   mcp: {
-    title: "Model Context Protocol Specification 2025-06-18",
-    url: "https://modelcontextprotocol.io/specification/2025-06-18",
+    title: "Model Context Protocol Specification 2026-07-28",
+    url: "https://modelcontextprotocol.io/specification/2026-07-28",
     kind: "standard",
   },
   contextEngineering: {
@@ -146,7 +146,7 @@ export const CONCEPT_SOURCES = {
   },
   statisticalLearning: {
     title: "The Elements of Statistical Learning",
-    url: "https://hastie.su.domains/ElemStatLearn/",
+    url: "https://doi.org/10.1007/978-0-387-84858-7",
     kind: "book",
   },
   understanding: {
@@ -318,6 +318,36 @@ export const CONCEPT_SOURCES = {
     title: "Recommendation on the Ethics of Artificial Intelligence",
     url: "https://unesdoc.unesco.org/ark:/48223/pf0000381137",
     kind: "standard",
+  },
+  agentSkills: {
+    title: "Agent Skills: an open format for extending agent capabilities",
+    url: "https://agentskills.io/home",
+    kind: "official",
+  },
+  circuitTracing: {
+    title: "On the Biology of a Large Language Model",
+    url: "https://transformer-circuits.pub/2025/attribution-graphs/biology.html",
+    kind: "paper",
+  },
+  verifiableRewards: {
+    title: "Measuring Progress on Scalable Oversight for Large Language Models",
+    url: "https://arxiv.org/abs/2211.03540",
+    kind: "paper",
+  },
+  kalmanControlTheory: {
+    title: "On the General Theory of Control Systems",
+    url: "https://doi.org/10.1016/S1474-6670(17)70094-8",
+    kind: "paper",
+  },
+  chinchilla: {
+    title: "Training Compute-Optimal Large Language Models",
+    url: "https://arxiv.org/abs/2203.15556",
+    kind: "paper",
+  },
+  indirectPromptInjection: {
+    title: "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection",
+    url: "https://arxiv.org/abs/2302.12173",
+    kind: "paper",
   },
   computability: {
     title: "On Computable Numbers, with an Application to the Entscheidungsproblem",

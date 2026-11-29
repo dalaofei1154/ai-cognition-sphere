@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const version = "1.0.0";
+const version = "2.0.0";
 const packageName = `AI-Cognition-Sphere-v${version}-Universal-Offline`;
 const packageRoot = path.join(projectRoot, "dist", packageName);
 const mainFile = `AI-Cognition-Sphere-v${version}.html`;
@@ -19,11 +19,21 @@ const copies = [
   [path.join(projectRoot, "dist", readableFile), path.join(packageRoot, readableFile)],
   [path.join(projectRoot, "README.md"), path.join(packageRoot, "README.md")],
   [path.join(projectRoot, "README.zh-CN.md"), path.join(packageRoot, "README.zh-CN.md")],
+  [path.join(projectRoot, "CHANGELOG.md"), path.join(packageRoot, "CHANGELOG.md")],
   [path.join(projectRoot, "LICENSE.md"), path.join(packageRoot, "LICENSE.md")],
+  [path.join(projectRoot, "CONTRIBUTING.md"), path.join(packageRoot, "CONTRIBUTING.md")],
+  [path.join(projectRoot, "THIRD_PARTY_NOTICES.md"), path.join(packageRoot, "THIRD_PARTY_NOTICES.md")],
+  [path.join(projectRoot, "CITATION.cff"), path.join(packageRoot, "CITATION.cff")],
   [path.join(projectRoot, "TRADEMARKS.md"), path.join(packageRoot, "TRADEMARKS.md")],
   [path.join(projectRoot, "LICENSES", "MIT.txt"), path.join(packageRoot, "LICENSES", "MIT.txt")],
   [path.join(projectRoot, "LICENSES", "CC-BY-4.0.txt"), path.join(packageRoot, "LICENSES", "CC-BY-4.0.txt")],
 ];
+for (const dependency of ["react", "react-dom", "scheduler", "three"]) {
+  copies.push([
+    path.join(projectRoot, "node_modules", dependency, "LICENSE"),
+    path.join(packageRoot, "LICENSES", dependency + ".txt"),
+  ]);
+}
 await Promise.all(copies.map(([from, to]) => copyFile(from, to)));
 await cp(
   path.join(projectRoot, "public", "readme"),

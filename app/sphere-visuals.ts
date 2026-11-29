@@ -1,5 +1,17 @@
 import { LAYERS } from "./cognition-model";
 
+// The entrance timeline, shared by the scene and the score so the music builds
+// in step with the eight layers lighting from the core outward.
+export const ENTRANCE_SECONDS = 6.2;
+// Layer 8 (the core) ignites first, layer 1 last; each takes IGNITION_SECONDS.
+export const ENTRANCE_IGNITION_DELAY = 0.42;
+export const ENTRANCE_IGNITION_START = 0.7;
+export const ENTRANCE_IGNITION_SECONDS = 1.25;
+
+export function layerIgnitionAt(layerId: number) {
+  return ENTRANCE_IGNITION_START + (8 - layerId) * ENTRANCE_IGNITION_DELAY;
+}
+
 export const DEPTH_MIN = 0;
 export const DEPTH_MAX = 8;
 export const DEPTH_SNAP_DELAY_MS = 150;
