@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: "en_US",
       title: TITLE,
       description: DESCRIPTION,
-      images: [{ url: imageUrl, width: 1729, height: 910, alt: "AI Cognition Sphere" }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: "The eight-layer AI Cognition Sphere star chart" }],
     },
     twitter: {
       card: "summary_large_image",
