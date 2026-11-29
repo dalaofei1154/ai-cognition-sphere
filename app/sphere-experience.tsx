@@ -23,6 +23,7 @@ import TourCaption from "./tour-caption";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
+import { useTourPlayback } from "./use-tour-playback";
 
 type SphereExperienceProps = {
   offlineMode?: boolean;
@@ -56,6 +57,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const overviewResetPendingRef = useRef(false);
   const isTouringRef = useRef(false);
   const tourStartedAtRef = useRef(0);
+  const tourPlayback = useTourPlayback(tourStartedAtRef);
   const entranceReplayRef = useRef(0);
   const tourTriggerRef = useRef<HTMLButtonElement>(null);
   const tourExitRef = useRef<HTMLButtonElement>(null);
@@ -287,14 +289,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     depthProgressRef,
     overviewResetPendingRef,
     isTouringRef,
-    tourStartedAtRef,
+    tourPlayback,
     entranceReplayRef,
     setWebglFailed,
     setShowScrollHint,
     setActiveLayer,
     setArrivalLayer,
     chooseConcept,
-    exitTour,
   });
 
   const selectedLayer = activeLayer ? LAYERS[activeLayer - 1] : null;
@@ -797,7 +798,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         </span>
       </div>
 
-      {isTouring && <TourCaption language={language} startedAtRef={tourStartedAtRef} />}
+      {isTouring && <TourCaption language={language} playback={tourPlayback} />}
       {isTouring && (
         <button
           ref={tourExitRef}

@@ -16,7 +16,8 @@ import {
   type ViewMode,
 } from "./cognition-model";
 import { AUTHOR_PATH, AUTHOR_PATH_SET } from "./cognition-tour";
-import { buildRouteTour, routeFrameAt } from "./route-tour";
+import { routeFrameAt } from "./route-tour";
+import { AUTHOR_ROUTE, tourSecondsAt, type TourPlayback } from "./use-tour-playback";
 import { sphericalRoutePoints } from "./route-geometry";
 import {
   CORE_RIM_FRAGMENT_SHADER,
@@ -76,14 +77,13 @@ type SphereSceneBindings = {
   depthProgressRef: ValueRef<number>;
   overviewResetPendingRef: ValueRef<boolean>;
   isTouringRef: ValueRef<boolean>;
-  tourStartedAtRef: ValueRef<number>;
+  tourPlayback: TourPlayback;
   entranceReplayRef: ValueRef<number>;
   setWebglFailed: (value: boolean) => void;
   setShowScrollHint: (value: boolean) => void;
   setActiveLayer: (value: number) => void;
   setArrivalLayer: (value: number | null) => void;
   chooseConcept: (key: string) => void;
-  exitTour: () => void;
 };
 
 export function useSphereScene({
@@ -101,14 +101,13 @@ export function useSphereScene({
   depthProgressRef,
   overviewResetPendingRef,
   isTouringRef,
-  tourStartedAtRef,
+  tourPlayback,
   entranceReplayRef,
   setWebglFailed,
   setShowScrollHint,
   setActiveLayer,
   setArrivalLayer,
   chooseConcept,
-  exitTour,
 }: SphereSceneBindings) {
   useEffect(() => {
     let disposed = false;
@@ -627,7 +626,7 @@ export function useSphereScene({
 
       // The author route now runs on the generic engine; TOUR_BEATS stays until
       // the hand-authored framing has been matched beat for beat.
-      const routeTour = buildRouteTour(AUTHOR_PATH);
+      const routeTour = AUTHOR_ROUTE;
       const pathNodes = AUTHOR_PATH
         .map((key) => nodeByKey.get(key))
         .filter((node): node is NodeDatum => Boolean(node));
@@ -847,28 +846,22 @@ export function useSphereScene({
         pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       };
-      let suppressPointerUp = false;
       const onPointerDown = (event: PointerEvent) => {
-        if (isTouringRef.current) {
-          suppressPointerUp = true;
-          exitTour();
-          controls.enabled = true;
-        }
         press = { x: event.clientX, y: event.clientY };
       };
       const onPointerMove = (event: PointerEvent) => updatePointer(event);
       const onPointerLeave = () => pointer.set(99, 99);
       const onPointerUp = (event: PointerEvent) => {
-        if (suppressPointerUp) {
-          suppressPointerUp = false;
-          return;
-        }
         updatePointer(event);
         if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) return;
         raycaster.setFromCamera(pointer, camera);
         const hit = raycaster.intersectObjects(hitTargets)[0];
         const datum = hit ? nodeByKey.get(String(hit.object.userData.key)) : null;
-        if (datum) chooseConcept(datum.key);
+        if (!datum) return;
+        // During the tour a star opens a reading card and holds the tour;
+        // the relation map would end it.
+        if (isTouringRef.current) tourPlayback.inspectRef.current?.(datum.key);
+        else chooseConcept(datum.key);
       };
       renderer.domElement.addEventListener("pointerdown", onPointerDown, true);
       renderer.domElement.addEventListener("pointermove", onPointerMove);
@@ -885,11 +878,7 @@ export function useSphereScene({
       const preTourTarget = new THREE.Vector3();
       const preTourRootRotation = new THREE.Euler();
       const onWheel = (event: WheelEvent) => {
-        if (isTouringRef.current) {
-          exitTour();
-          controls.enabled = true;
-          return;
-        }
+        if (isTouringRef.current) return;
         if (viewModeRef.current !== "structure" || selectedKeyRef.current) return;
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -992,7 +981,7 @@ export function useSphereScene({
         const selectedNodeKey = selectedKeyRef.current;
         const currentViewMode = viewModeRef.current;
         const touring = isTouringRef.current && !selectedNodeKey;
-        const tourSeconds = touring ? (now - tourStartedAtRef.current) / 1000 : 0;
+        const tourSeconds = touring ? tourSecondsAt(tourPlayback, now) : 0;
         const tourFrame = touring
           ? routeFrameAt(routeTour, reduceMotion ? Math.floor(tourSeconds / 4) * 4 : tourSeconds)
           : null;
@@ -1297,15 +1286,10 @@ export function useSphereScene({
           && !touring;
         neighborEdges.visible = Boolean(selectedNodeKey);
 
-        if (touring) {
-          hover = null;
-          renderer.domElement.style.cursor = "grab";
-        } else {
-          raycaster.setFromCamera(pointer, camera);
-          const hit = raycaster.intersectObjects(hitTargets)[0];
-          hover = hit ? nodeByKey.get(String(hit.object.userData.key)) ?? null : null;
-          renderer.domElement.style.cursor = hover ? "pointer" : "grab";
-        }
+        raycaster.setFromCamera(pointer, camera);
+        const hoverHit = raycaster.intersectObjects(hitTargets)[0];
+        hover = hoverHit ? nodeByKey.get(String(hoverHit.object.userData.key)) ?? null : null;
+        renderer.domElement.style.cursor = hover ? "pointer" : touring ? "default" : "grab";
 
         const connected = new Set<string>();
         if (selectedNodeKey) {

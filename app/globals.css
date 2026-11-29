@@ -1554,8 +1554,8 @@ summary:focus-visible {
   position: absolute;
   z-index: 20;
   left: 50%;
-  bottom: 34px;
-  width: min(680px, calc(100% - 48px));
+  bottom: 28px;
+  width: min(820px, calc(100% - 48px));
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
@@ -1589,19 +1589,81 @@ summary:focus-visible {
   font: 400 14px/1.55 var(--font-ui);
   text-shadow: 0 1px 6px #010208, 0 0 16px #010208;
 }
-.tour-progress {
+/* Playback row: previous, play/pause, next, then one dot per station. Each
+   dot's button is a full 14x28 target so a near miss lands on a dot rather
+   than the canvas, and hovering names the station. */
+.tour-controls {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
+  gap: 4px;
+  margin: 14px auto 0;
   pointer-events: auto;
 }
+.tour-controls > button {
+  flex: none;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(185, 211, 255, .16);
+  background: rgba(3, 8, 17, .52);
+  color: rgba(222, 236, 255, .82);
+  font: 500 15px/1 var(--font-ui);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.tour-controls > button.tour-play {
+  position: relative;
+  width: 34px;
+  font-size: 0;
+}
+/* Drawn icons: glyph fonts render the pause bars as a solid block. */
+.tour-play::before,
+.tour-play::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  width: 3px;
+  height: 10px;
+  background: currentColor;
+}
+.tour-play::before { left: 12px; }
+.tour-play::after { left: 18px; }
+.tour-caption.paused .tour-play::before {
+  left: 13px;
+  width: 0;
+  height: 0;
+  background: none;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 9px solid currentColor;
+}
+.tour-caption.paused .tour-play::after { display: none; }
+.tour-controls > button:hover,
+.tour-controls > button:focus-visible {
+  outline: none;
+  color: #fff;
+  border-color: rgba(242, 196, 126, .6);
+  background: rgba(30, 24, 14, .55);
+}
+.tour-caption.paused .tour-play {
+  color: #f2c47e;
+  border-color: rgba(242, 196, 126, .5);
+}
+.tour-progress {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  margin: 0 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.tour-progress li { position: relative; }
 .tour-progress button {
   display: block;
-  width: 9px;
-  height: 14px;
+  width: 12px;
+  height: 28px;
   padding: 0;
   border: 0;
   background: none;
@@ -1610,26 +1672,113 @@ summary:focus-visible {
 .tour-progress button::before {
   content: "";
   display: block;
-  width: 4px;
-  height: 4px;
-  margin: 5px auto;
+  width: 6px;
+  height: 6px;
+  margin: 11px auto;
   border-radius: 50%;
-  background: rgba(185, 211, 255, .2);
-  transition: background .3s ease, transform .3s ease, box-shadow .3s ease;
+  background: rgba(185, 211, 255, .26);
+  transition: background .25s ease, transform .25s ease, box-shadow .25s ease;
 }
-.tour-progress button.passed::before { background: rgba(214, 232, 255, .62); }
+.tour-progress button.passed::before { background: rgba(214, 232, 255, .66); }
 .tour-progress button.current::before {
   background: #f8fbff;
-  transform: scale(1.75);
-  box-shadow: 0 0 8px rgba(190, 222, 255, .9);
+  transform: scale(1.6);
+  box-shadow: 0 0 9px rgba(190, 222, 255, .9);
 }
 .tour-progress button:hover::before,
-.tour-progress button:focus-visible::before { background: #f2c47e; }
+.tour-progress button:focus-visible::before {
+  background: #f2c47e;
+  transform: scale(1.6);
+}
 .tour-progress button:focus-visible { outline: none; }
+.tour-progress-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  padding: 5px 8px;
+  border: 1px solid rgba(242, 196, 126, .3);
+  background: rgba(4, 7, 15, .92);
+  color: #f4ead8;
+  font: 560 11px/1 var(--font-ui);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity .15s ease, transform .15s ease;
+  pointer-events: none;
+}
+.tour-progress button:hover .tour-progress-tip,
+.tour-progress button:focus-visible .tour-progress-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.tour-hint {
+  margin: 8px 0 0;
+  color: rgba(185, 211, 255, .42);
+  font: 400 11px/1.4 var(--font-ui);
+}
+
+/* Reading card: opens over the paused tour and keeps it intact. */
+.tour-inspect {
+  position: absolute;
+  z-index: 22;
+  right: 28px;
+  top: 82px;
+  width: 360px;
+  max-height: calc(100vh - 300px);
+  padding: 16px;
+  overflow: auto;
+  background: linear-gradient(145deg, rgba(7, 12, 24, .94), rgba(4, 7, 15, .86));
+  border: 1px solid rgba(242, 196, 126, .24);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .4);
+  animation: tour-caption-in .35s ease;
+}
+.tour-inspect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f2c47e;
+  font: 600 10px/1 var(--font-ui);
+  letter-spacing: .04em;
+}
+.tour-inspect-head button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(130, 175, 205, .2);
+  background: rgba(255, 255, 255, .03);
+  color: #c3d2de;
+  font-size: 15px;
+  cursor: pointer;
+}
+.tour-inspect h2 {
+  margin: 9px 0 7px;
+  color: #f2f8ff;
+  font: 580 22px/1.08 var(--font-ui);
+  letter-spacing: -.025em;
+}
+.tour-inspect-resume {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 34px;
+  border: 1px solid rgba(242, 196, 126, .4);
+  background: rgba(242, 196, 126, .08);
+  color: #f4ead8;
+  font: 600 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.tour-inspect-head button:hover,
+.tour-inspect-resume:hover,
+.tour-inspect-head button:focus-visible,
+.tour-inspect-resume:focus-visible {
+  outline: none;
+  border-color: rgba(242, 196, 126, .75);
+  color: #fff;
+}
 @keyframes tour-caption-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tour-caption-station { animation: none; }
+  .tour-caption-station, .tour-inspect { animation: none; }
 }

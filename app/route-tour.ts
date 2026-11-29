@@ -4,7 +4,7 @@ import type { TourFrame } from "./cognition-tour";
 
 // Any sequence of concepts becomes a camera timeline: one station at a time,
 // each held long enough to read its caption, with eased transitions between.
-export const STATION_DWELL = 2.8;
+export const STATION_DWELL = 4;
 export const STATION_TRAVEL = 1.2;
 export const ROUTE_OPENING = 2.4;
 export const ROUTE_CLOSING = 3;
