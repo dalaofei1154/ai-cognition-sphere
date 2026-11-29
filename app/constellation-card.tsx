@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CONCEPT_BY_KEY, LAYERS, conceptPosition, localizedName, type Lang } from "./cognition-model";
 import { routeLink, type PersonalRoute } from "./personal-route";
+import { routeArchetype } from "./route-archetype";
+import { BADGE_COPY, BADGE_LINE, LINE_COPY, RANK_COPY, RARITY_COPY, STYLE_COPY } from "./archetype-copy";
 
 const COPY = {
   zh: {
@@ -19,6 +21,7 @@ const COPY = {
     copied: "链接已复制",
     manual: "浏览器不允许自动复制，请手动复制下面的链接：",
     tooLong: (length: number) => `链接有 ${length} 个字符，超过 1800 的上限。请删掉几站或缩短备注后再试。`,
+    rarity: (word: string) => `${word}组合`,
   },
   en: {
     fallbackTitle: "My AI path",
@@ -34,6 +37,7 @@ const COPY = {
     copied: "Link copied",
     manual: "The browser blocked copying. Copy the link below by hand:",
     tooLong: (length: number) => `The link is ${length} characters, over the 1800 limit. Remove a few stations or shorten the notes.`,
+    rarity: (word: string) => `${word} combination`,
   },
 } as const;
 
@@ -110,6 +114,7 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
   const first = points[0];
   const last = points[points.length - 1];
   const notes = route.stations.filter((station) => station.note).length;
+  const archetype = routeArchetype(route);
 
   const copyLink = async () => {
     const link = await routeLink(route, window.location.href);
@@ -160,6 +165,25 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
         <h2>{route.title || copy.fallbackTitle}</h2>
         <p>{first.name} → {last.name}</p>
       </div>
+      {archetype && (
+        <div className="constellation-archetype">
+          <strong>
+            {RANK_COPY[archetype.rank][language]}
+            <i aria-hidden="true">·</i>
+            {STYLE_COPY[archetype.style][language]}
+          </strong>
+          <small className={"archetype-rarity " + archetype.rarity}>
+            {copy.rarity(RARITY_COPY[archetype.rarity][language])}
+          </small>
+          <p>{LINE_COPY[archetype.rank][archetype.style][language]}</p>
+          {archetype.badges.map((badge) => (
+            <p key={badge} className="archetype-badge">
+              <b>{BADGE_COPY[badge][language]}</b>
+              {BADGE_LINE[badge][language]}
+            </p>
+          ))}
+        </div>
+      )}
       {share.step === "confirm" ? (
         <div className="constellation-confirm" role="alertdialog" aria-label={copy.copyLink}>
           <p>{copy.privacy(notes)}</p>

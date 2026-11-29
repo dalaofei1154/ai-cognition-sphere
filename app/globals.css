@@ -1992,6 +1992,48 @@ summary:focus-visible {
   color: rgba(222, 232, 246, .72);
   font: 400 13px/1.5 var(--font-ui);
 }
+.constellation-archetype {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(185, 211, 255, .14);
+}
+.constellation-archetype strong {
+  display: block;
+  color: #f2c47e;
+  font: 500 19px/1.2 var(--font-display);
+  letter-spacing: .04em;
+}
+.constellation-archetype strong i {
+  margin: 0 7px;
+  color: rgba(242, 196, 126, .5);
+  font-style: normal;
+}
+.archetype-rarity {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 2px 8px;
+  border: 1px solid rgba(185, 211, 255, .2);
+  color: rgba(185, 211, 255, .72);
+  font: 560 10px/1.4 var(--font-ui);
+  letter-spacing: .08em;
+}
+.archetype-rarity.uncommon { border-color: rgba(142, 206, 255, .4); color: #a6d6ff; }
+.archetype-rarity.rare {
+  border-color: rgba(242, 196, 126, .6);
+  color: #f6d9a4;
+  background: rgba(242, 196, 126, .08);
+}
+.constellation-archetype p {
+  margin: 9px 0 0;
+  color: rgba(222, 232, 246, .76);
+  font: 400 12px/1.6 var(--font-ui);
+}
+.constellation-archetype p.archetype-badge {
+  margin-top: 7px;
+  color: rgba(246, 217, 164, .82);
+  font-size: 11px;
+}
+.constellation-archetype p.archetype-badge b { margin-right: 6px; font-weight: 600; }
 .constellation-actions {
   display: flex;
   justify-content: center;
