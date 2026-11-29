@@ -533,6 +533,9 @@ test("concept, view, layer and language states have shareable URLs", () => {
   assert.match(uiSource, /useRef<Lang>\("en"\)/);
   assert.match(uiSource, /nextLanguage === "zh" \? "zh" : null/);
   assert.match(readablePageSource, /params\?\.lang === "zh" \? "zh" : "en"/);
+  assert.ok(uiSource.includes("new URLSearchParams({ concept: selectedConcept.key, lang: language })"));
+  assert.ok(uiSource.includes('offlineMode ? new URL(`?${query}`, homepage).href : window.location.href'));
+  assert.match(uiSource, /navigator\.share\(\{ title, url \}\)/);
   assert.match(uiSource, /navigator\.clipboard\.writeText\(url\)/);
   assert.match(readableComponentSource, /new URLSearchParams\(\{ concept: concept\.key \}\)/);
 });

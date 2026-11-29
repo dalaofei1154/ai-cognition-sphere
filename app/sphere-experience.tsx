@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { homepage } from "../package.json";
 import {
   CONCEPTS,
   CONCEPT_BY_KEY,
@@ -207,10 +208,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   };
 
   const shareCurrentView = async () => {
-    const url = window.location.href;
-    const title = selectedConcept
-      ? localizedName(selectedConcept.name, language, selectedConcept.key)
-      : language === "zh" ? "AI 认知边界球体" : "AI Cognition Sphere";
+    if (!selectedConcept) return;
+    const query = new URLSearchParams({ concept: selectedConcept.key, lang: language });
+    const url = offlineMode ? new URL(`?${query}`, homepage).href : window.location.href;
+    const title = localizedName(selectedConcept.name, language, selectedConcept.key);
     try {
       if (navigator.share) await navigator.share({ title, url });
       else await navigator.clipboard.writeText(url);
