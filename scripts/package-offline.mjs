@@ -19,6 +19,7 @@ const copies = [
   [path.join(projectRoot, "dist", readableFile), path.join(packageRoot, readableFile)],
   [path.join(projectRoot, "README.md"), path.join(packageRoot, "README.md")],
   [path.join(projectRoot, "README.zh-CN.md"), path.join(packageRoot, "README.zh-CN.md")],
+  [path.join(projectRoot, "CHANGELOG.md"), path.join(packageRoot, "CHANGELOG.md")],
   [path.join(projectRoot, "LICENSE.md"), path.join(packageRoot, "LICENSE.md")],
   [path.join(projectRoot, "TRADEMARKS.md"), path.join(packageRoot, "TRADEMARKS.md")],
   [path.join(projectRoot, "LICENSES", "MIT.txt"), path.join(packageRoot, "LICENSES", "MIT.txt")],
