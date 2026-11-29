@@ -5,6 +5,7 @@ import type { Mesh, Sprite, Vector3 } from "three";
 import {
   LAYERS,
   OVERVIEW_LANDMARK_KEYS,
+  conceptPosition,
   RELATIONS,
   localizedName,
   seeded,
@@ -14,7 +15,8 @@ import {
   type RelationSpec,
   type ViewMode,
 } from "./cognition-model";
-import { AUTHOR_PATH, AUTHOR_PATH_SET, tourFrameAt } from "./cognition-tour";
+import { AUTHOR_PATH, AUTHOR_PATH_SET } from "./cognition-tour";
+import { buildRouteTour, routeFrameAt } from "./route-tour";
 import { sphericalRoutePoints } from "./route-geometry";
 import {
   CORE_RIM_FRAGMENT_SHADER,
@@ -318,16 +320,8 @@ export function useSphereScene({
 
         layer.terms.forEach((name, order) => {
           const count = layer.terms.length;
-          const y = 1 - (order + 0.5) * 2 / count;
-          const phi = Math.acos(y);
-          const theta = Math.PI * (1 + Math.sqrt(5)) * order + layerIndex * 0.74;
-          const wobble = (seeded(order + layerIndex * 101) - 0.5) * 0.35;
-          const radius = layer.radius + wobble;
-          const pos = new THREE.Vector3(
-            radius * Math.sin(phi) * Math.cos(theta),
-            radius * Math.cos(phi),
-            radius * Math.sin(phi) * Math.sin(theta),
-          );
+          const placement = conceptPosition(layer.id, order, count);
+          const pos = new THREE.Vector3(placement.x, placement.y, placement.z);
           const key = layer.id + ":" + name;
           const authorPath = AUTHOR_PATH_SET.has(key);
           const boundary = layer.id === 8;
@@ -631,6 +625,9 @@ export function useSphereScene({
       neighborEdges.renderOrder = 3;
       root.add(neighborEdges);
 
+      // The author route now runs on the generic engine; TOUR_BEATS stays until
+      // the hand-authored framing has been matched beat for beat.
+      const routeTour = buildRouteTour(AUTHOR_PATH);
       const pathNodes = AUTHOR_PATH
         .map((key) => nodeByKey.get(key))
         .filter((node): node is NodeDatum => Boolean(node));
@@ -997,9 +994,9 @@ export function useSphereScene({
         const touring = isTouringRef.current && !selectedNodeKey;
         const tourSeconds = touring ? (now - tourStartedAtRef.current) / 1000 : 0;
         const tourFrame = touring
-          ? tourFrameAt(reduceMotion ? Math.floor(tourSeconds / 4) * 4 : tourSeconds)
+          ? routeFrameAt(routeTour, reduceMotion ? Math.floor(tourSeconds / 4) * 4 : tourSeconds)
           : null;
-        if (tourFrame && reduceMotion) tourFrame.fade = tourFrameAt(tourSeconds).fade;
+        if (tourFrame && reduceMotion) tourFrame.fade = routeFrameAt(routeTour, tourSeconds).fade;
         const structureDepthActive = currentViewMode === "structure"
           && !selectedNodeKey
           && !touring;
@@ -1164,9 +1161,17 @@ export function useSphereScene({
           coreLensGroup.rotation.z = -0.13 + Math.sin(time * 0.17) * 0.018;
           coreLensGroup.rotation.y = 0.24 + Math.sin(time * 0.11) * 0.012;
         }
+        // The corona is scaled for the overview; close in on a station it would
+        // flood the frame, so it fades on the same cue that clears the shells.
+        const coreGlowPresence = tourFrame
+          ? 0.22 + 0.78 * THREE.MathUtils.smoothstep(tourFrame.distance, 9, 19)
+          : 1;
+        outerCoronaMaterial.opacity = 0.2 * coreGlowPresence;
+        innerCoronaMaterial.opacity = 0.105 * coreGlowPresence;
+        coreRimMaterial.uniforms.uOpacity.value = 0.92 * coreGlowPresence;
         lensArcMaterials.forEach((material, index) => {
           const baseOpacity = Number(material.userData.baseOpacity);
-          material.opacity = baseOpacity * (
+          material.opacity = baseOpacity * coreGlowPresence * (
             reduceMotion ? 1 : 0.91 + Math.sin(time * (0.31 + index * 0.037) + index) * 0.09
           );
         });
@@ -1861,7 +1866,12 @@ export function useSphereScene({
         starField.rotation.y = touring ? tourSeconds * 0.0045 : time * 0.002;
         (starField.material as InstanceType<typeof THREE.PointsMaterial>).opacity =
           0.52 * THREE.MathUtils.smoothstep(entranceSeconds, 0.2, 3.2);
-        bloomPass.strength = entranceFinished ? 0.62 : 0.62 + 0.5 * Math.sin(entranceProgress * Math.PI);
+        const tourBloom = tourFrame
+          ? 0.3 + 0.32 * THREE.MathUtils.smoothstep(tourFrame.distance, 7.6, 15)
+          : 0.62;
+        bloomPass.strength = entranceFinished
+          ? tourBloom
+          : 0.62 + 0.5 * Math.sin(entranceProgress * Math.PI);
         composer.render(frameDelta);
       };
       animate();

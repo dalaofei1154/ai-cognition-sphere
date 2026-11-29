@@ -663,6 +663,25 @@ export function relationsFor(key: string) {
   };
 }
 
+// Node placement: a Fibonacci spiral per layer, turned by the layer index so
+// the shells do not line their nodes up radially, plus a seeded wobble that
+// keeps the lattice from looking machined. The scene builds its meshes from
+// this and the tour engine aims its camera with it, so both read one source.
+export function conceptPosition(layerId: number, order: number, count: number) {
+  const y = 1 - (order + 0.5) * 2 / Math.max(1, count);
+  const phi = Math.acos(Math.min(1, Math.max(-1, y)));
+  const theta = Math.PI * (1 + Math.sqrt(5)) * order + (layerId - 1) * 0.74;
+  const wobble = (seeded(order + (layerId - 1) * 101) - 0.5) * 0.35;
+  const layer = LAYERS[layerId - 1];
+  const radius = (layer ? layer.radius : 1) + wobble;
+  return {
+    x: radius * Math.sin(phi) * Math.cos(theta),
+    y: radius * Math.cos(phi),
+    z: radius * Math.sin(phi) * Math.sin(theta),
+    radius,
+  };
+}
+
 export type LabelVisibilityInput = {
   activeLayer: number;
   nodeLayer: number;
