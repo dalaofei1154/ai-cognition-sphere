@@ -66,6 +66,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const tourReturnRef = useRef<SphereReturnContext | null>(null);
   const relationReturnRef = useRef<SphereReturnContext | null>(null);
+  useEffect(() => { activeLayerRef.current = activeLayer; }, [activeLayer]);
+  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
+  useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
+  useEffect(() => { selectedKeyRef.current = selectedKey; }, [selectedKey]);
+  useEffect(() => { languageRef.current = language; }, [language]);
+
+  // Restore deep links after the initial ref sync and before the scene starts.
   const updateUrl = useSphereUrlState({
     languageRef,
     viewModeRef,
@@ -84,11 +91,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     setArrivalLayer,
   });
 
-  useEffect(() => { activeLayerRef.current = activeLayer; }, [activeLayer]);
-  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
-  useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
-  useEffect(() => { selectedKeyRef.current = selectedKey; }, [selectedKey]);
-  useEffect(() => { languageRef.current = language; }, [language]);
   useEffect(() => {
     if (arrivalLayer === null) return;
     const timer = window.setTimeout(() => setArrivalLayer(null), 1800);
