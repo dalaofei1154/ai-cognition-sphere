@@ -151,7 +151,7 @@ test("the prompt lists every concept so it cannot drift from the data", () => {
   for (const lang of ["zh", "en"]) {
     const prompt = buildRoutePrompt(lang);
     assert.match(prompt, /ACS-PATH 1/);
-    assert.equal((prompt.match(/^\d:[^\n]+ — /gm) ?? []).length, 179);
+    assert.equal((prompt.match(/^\d:[^\n]+ — /gm) ?? []).length, 201);
     assert.match(prompt, /^2:RAG — /m);
     assert.match(prompt, /^8:UNDERSTANDING — /m);
   }

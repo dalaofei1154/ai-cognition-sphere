@@ -62,7 +62,7 @@ const translatedNames = new Set(
 test("every semantic relation references an existing concept", () => {
   const invalid = relations.filter(({ source, target }) => !concepts.has(source) || !concepts.has(target));
   assert.deepEqual(invalid, []);
-  assert.equal(relations.length, 215);
+  assert.equal(relations.length, 270);
 });
 
 test("the graph uses the intended high-confidence relation semantics", () => {
@@ -442,7 +442,7 @@ test("readable-content stable covers every concept in the cognition graph", () =
   const expected = [...concepts].sort();
   const noteKeys = [...conceptNotesSource.matchAll(/^  "([^"]+)": note\(\{/gm)]
     .map((match) => match[1]);
-  assert.equal(noteKeys.length, 179);
+  assert.equal(noteKeys.length, 201);
   assert.deepEqual(noteKeys.slice().sort(), expected);
 
   const directEdges = new Set(
