@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const sphereHtml = await readFile(
-  new URL("../dist/AI-Cognition-Sphere-v1.0.0.html", import.meta.url),
+  new URL("../dist/AI-Cognition-Sphere-v2.0.0.html", import.meta.url),
   "utf8",
 );
 const readableHtml = await readFile(new URL("../dist/read.html", import.meta.url), "utf8");
@@ -29,7 +29,7 @@ test("the offline sphere and readable index are self-contained documents", () =>
 
 test("offline navigation remains inside the downloaded folder", () => {
   assert.match(sphereHtml, /read\.html/);
-  assert.match(readableHtml, /AI-Cognition-Sphere-v1\.0\.0\.html/);
+  assert.match(readableHtml, /AI-Cognition-Sphere-v2\.0\.0\.html/);
   assert.match(readableHtml, /Readable Index/);
   assert.match(readableHtml, /\\u6587\\u5b57\\u7d22\\u5f15/i);
 });

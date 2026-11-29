@@ -538,19 +538,19 @@ test("concept, view, layer and language states have shareable URLs", () => {
 });
 
 test("public version stays consistent across public surfaces", () => {
-  assert.equal(packageManifest.version, "1.0.0");
-  assert.match(uiSource, /<em>v1\.0<\/em>/);
+  assert.equal(packageManifest.version, "2.0.0");
+  assert.match(uiSource, /<em>v2\.0<\/em>/);
   assert.match(uiSource, /AI Cognition Sphere/);
   assert.doesNotMatch([uiSource, readableIndexSource].join("\n"), /atlas/i);
-  assert.match(readmeSource, /`v1\.0\.0` is the first public baseline/);
-  assert.match(offlineBuildSource, /AI-Cognition-Sphere-v1\.0\.0\.html/);
+  assert.ok(readmeSource.includes(`/releases/download/v${packageManifest.version}/AI-Cognition-Sphere-v${packageManifest.version}-Universal-Offline.zip`));
+  assert.match(offlineBuildSource, /AI-Cognition-Sphere-v2\.0\.0\.html/);
   assert.match(offlineBuildSource, /read\.html/);
   assert.match(offlineBuildSource, /path\.join\(projectRoot, "dist", outputFileName\)/);
   assert.match(offlineBuildSource, /var process = \{ env: \{ NODE_ENV: "production" \} \};/);
   assert.match(offlineBuildSource, /React\.createElement\(SphereExperience, \{ offlineMode: true \}\)/);
   assert.match(offlineBuildSource, /React\.createElement\(ReadableIndex, \{ language, offlineMode: true \}\)/);
   assert.match(uiSource, /\? language === "zh" \? "read\.html\?lang=zh" : "read\.html"/);
-  assert.match(readableComponentSource, /offlineMode \? "AI-Cognition-Sphere-v1\.0\.0\.html" : "\/"/);
+  assert.match(readableComponentSource, /offlineMode \? "AI-Cognition-Sphere-v2\.0\.0\.html" : "\/"/);
   assert.equal(packageManifest.scripts["build:offline"], "npm run build && node scripts/build-offline.mjs");
   assert.equal(packageManifest.scripts["package:offline"], "npm run build:offline && node scripts/package-offline.mjs");
   assert.match(offlinePackageSource, /SHA256SUMS\.txt/);

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const version = "1.0.0";
+const version = "2.0.0";
 const packageName = `AI-Cognition-Sphere-v${version}-Universal-Offline`;
 const packageRoot = path.join(projectRoot, "dist", packageName);
 const mainFile = `AI-Cognition-Sphere-v${version}.html`;

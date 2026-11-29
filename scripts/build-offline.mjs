@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outputFileName = "AI-Cognition-Sphere-v1.0.0.html";
+const outputFileName = "AI-Cognition-Sphere-v2.0.0.html";
 const outputPath = path.join(projectRoot, "dist", outputFileName);
 const readableOutputFileName = "read.html";
 const readableOutputPath = path.join(projectRoot, "dist", readableOutputFileName);
@@ -106,11 +106,11 @@ function standaloneHtml({ title, javascript }) {
 }
 
 const html = standaloneHtml({
-  title: "AI Cognition Sphere v1.0.0",
+  title: "AI Cognition Sphere v2.0.0",
   javascript: sphereJavascript,
 });
 const readableHtml = standaloneHtml({
-  title: "Readable Index | AI Cognition Sphere v1.0.0",
+  title: "Readable Index | AI Cognition Sphere v2.0.0",
   javascript: readableJavascript,
 });
 

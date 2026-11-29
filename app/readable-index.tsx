@@ -65,7 +65,7 @@ function conceptId(key: string) {
 
 export default function ReadableIndex({ language, offlineMode = false }: ReadableIndexProps) {
   const copy = COPY[language];
-  const sphereFile = offlineMode ? "AI-Cognition-Sphere-v1.0.0.html" : "/";
+  const sphereFile = offlineMode ? "AI-Cognition-Sphere-v2.0.0.html" : "/";
   const languageQuery = language === "zh" ? "lang=zh" : "";
   const sphereHomeHref = languageQuery ? `${sphereFile}?${languageQuery}` : sphereFile;
 

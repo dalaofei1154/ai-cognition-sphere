@@ -510,7 +510,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         <div className="brand">
           <span className="brand-mark" />
           AI Cognition Sphere
-          <em>v1.0</em>
+          <em>v2.0</em>
         </div>
         <div className="top-actions">
           <div className="counter">
