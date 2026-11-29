@@ -21,10 +21,19 @@ const copies = [
   [path.join(projectRoot, "README.zh-CN.md"), path.join(packageRoot, "README.zh-CN.md")],
   [path.join(projectRoot, "CHANGELOG.md"), path.join(packageRoot, "CHANGELOG.md")],
   [path.join(projectRoot, "LICENSE.md"), path.join(packageRoot, "LICENSE.md")],
+  [path.join(projectRoot, "CONTRIBUTING.md"), path.join(packageRoot, "CONTRIBUTING.md")],
+  [path.join(projectRoot, "THIRD_PARTY_NOTICES.md"), path.join(packageRoot, "THIRD_PARTY_NOTICES.md")],
+  [path.join(projectRoot, "CITATION.cff"), path.join(packageRoot, "CITATION.cff")],
   [path.join(projectRoot, "TRADEMARKS.md"), path.join(packageRoot, "TRADEMARKS.md")],
   [path.join(projectRoot, "LICENSES", "MIT.txt"), path.join(packageRoot, "LICENSES", "MIT.txt")],
   [path.join(projectRoot, "LICENSES", "CC-BY-4.0.txt"), path.join(packageRoot, "LICENSES", "CC-BY-4.0.txt")],
 ];
+for (const dependency of ["react", "react-dom", "scheduler", "three"]) {
+  copies.push([
+    path.join(projectRoot, "node_modules", dependency, "LICENSE"),
+    path.join(packageRoot, "LICENSES", dependency + ".txt"),
+  ]);
+}
 await Promise.all(copies.map(([from, to]) => copyFile(from, to)));
 await cp(
   path.join(projectRoot, "public", "readme"),
