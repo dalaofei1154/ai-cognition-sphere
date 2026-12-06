@@ -22,10 +22,12 @@ import { clampDepth } from "./sphere-visuals";
 import SoundToggle from "./sound-toggle";
 import LanguageSwitch from "./language-switch";
 import PersonalRouteLayer from "./personal-route-layer";
+import { AitiControls, AitiLaunch, AitiReturn, admireCopy, personalActive, useAdmireRoute } from "./aiti-launch";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
-import { useTourPlayback } from "./use-tour-playback";
+import type { PersonalRoute } from "./personal-route";
+import { setTourRoute, useTourPlayback } from "./use-tour-playback";
 
 type SphereExperienceProps = {
   offlineMode?: boolean;
@@ -49,6 +51,11 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const [searchOpen, setSearchOpen] = useState(false);
   const [isTouring, setIsTouring] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  // The visitor's finished AITI route, if any. It takes the place the author's
+  // tour used to hold on the controls bar.
+  const [myRoute, setMyRoute] = useState<PersonalRoute | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const [admireOn, setAdmireOn] = useState(false);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const activeLayerRef = useRef(0);
   const autoRotateRef = useRef(true);
@@ -101,7 +108,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (!isTouring) {
+        if (!isTouring && !composeOpen) {
           setShowModelNote(false);
           setSearchOpen(true);
         }
@@ -113,7 +120,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isTouring, searchOpen]);
+  }, [isTouring, searchOpen, composeOpen]);
 
   const selectedConcept = selectedKey ? CONCEPT_BY_KEY.get(selectedKey) ?? null : null;
   const selectedRelations = useMemo(
@@ -222,6 +229,20 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     }
   };
 
+  // Admiring is the path view drawn with the visitor's own route.
+  const admiring = admireOn && viewMode === "path" && myRoute !== null;
+  useAdmireRoute(tourPlayback, myRoute, admiring, isTouring);
+  const admireMyRoute = (on: boolean) => {
+    setComposeOpen(false); setAdmireOn(on); chooseViewMode(on ? "path" : "structure");
+    if (on) { autoRotateRef.current = true; setAutoRotate(true); }
+  };
+
+  const playMyRoute = () => {
+    if (!myRoute) return;
+    setTourRoute(tourPlayback, personalActive(myRoute));
+    enterTour();
+  };
+
   const enterTour = () => {
     const relationContext = relationReturnRef.current;
     tourReturnRef.current = relationContext ?? {
@@ -315,11 +336,12 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     zh: {
       count: "概念节点",
       relations: "条语义关系",
-      eyebrow: "从表象，到边界",
-      titleA: "AI 不是一条",
-      titleB: "越来越难的直线",
-      ledeA: "向内，不是变得“高级”，而是不断追问能力成立的条件。",
-      ledeB: "点击任一节点，展开它的局部认知路径。",
+      eyebrow: "AITI · 201 颗 AI 概念星",
+      titleA: "你做过的事，",
+      titleB: "在星图的哪里？",
+      ledeA: "用一段自己的 AI 经历，找到与它有关的概念。",
+      ledeB: "测出你的 AITI，再看看身边还有哪些星没点亮。",
+
       layerColor: "颜色：认知层级",
       nodeSize: "大小：结构地位",
       glow: "辉光：激活状态",
@@ -362,8 +384,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       branches: ["生成", "构建", "模型", "产品", "现实", "失效", "理论", "边界"],
       pause: "暂停旋转",
       rotate: "自动旋转",
-      tour: "开始漫游",
-      mapPath: "生成我的路径",
       exitTour: "退出漫游",
       viewMode: "视图模式",
       structureMode: "结构",
@@ -391,11 +411,12 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     en: {
       count: "concepts",
       relations: "relations",
-      eyebrow: "From the surface to the boundary",
-      titleA: "AI is not a line",
-      titleB: "that simply gets harder",
-      ledeA: "Moving inward means asking what conditions make capability possible.",
-      ledeB: "Select any node to unfold its local cognitive path.",
+      eyebrow: "AITI · 201 AI concept stars",
+      titleA: "Where does what you've done",
+      titleB: "sit on the star chart?",
+      ledeA: "Start from something you've done with AI and find the concepts behind it.",
+      ledeB: "Get your AITI, then see which stars nearby you haven't lit yet.",
+
       layerColor: "COLOR: COGNITIVE LAYER",
       nodeSize: "SIZE: STRUCTURAL ROLE",
       glow: "GLOW: ACTIVE FOCUS",
@@ -438,8 +459,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       branches: ["Generate", "Build", "Model", "Product", "Reality", "Failure", "Theory", "Boundary"],
       pause: "Pause",
       rotate: "Auto-rotate",
-      tour: "Start tour",
-      mapPath: "Map my path",
       exitTour: "Exit tour",
       viewMode: "View mode",
       structureMode: "Structure",
@@ -465,13 +484,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       center: "UNKNOWN CORE",
     },
   }[language];
-  const viewLabel = viewMode === "structure" ? copy.structureMode : copy.pathMode;
-  const overviewTitle = viewMode === "structure"
-    ? copy.structureTitle
-    : copy.pathTitle;
-  const overviewText = viewMode === "structure"
-    ? copy.structureText
-    : copy.pathText;
+  const admire = admiring && myRoute ? admireCopy(language, myRoute) : null;
+  const viewLabel = admire?.label ?? (viewMode === "structure" ? copy.structureMode : copy.pathMode);
+  const overviewTitle = admire?.title ?? (viewMode === "structure" ? copy.structureTitle : copy.pathTitle);
+  const overviewText = admire?.text ?? (viewMode === "structure" ? copy.structureText : copy.pathText);
 
   return (
     <main
@@ -561,10 +577,14 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         />
       )}
 
-      <section className={activeLayer > 0 || selectedKey ? "intro compact" : "intro"}>
+      <section className={activeLayer > 0 || selectedKey || browsing || admiring ? "intro compact" : "intro aiti-intro"}>
         <p className="eyebrow">{copy.eyebrow}</p>
         <h1>{copy.titleA}<br />{copy.titleB}</h1>
         <p className="lede">{copy.ledeA}<br />{copy.ledeB}</p>
+        {!selectedKey && activeLayer === 0 && !browsing && !admiring && (
+          <AitiLaunch language={language} hasResult={myRoute !== null}
+            onStart={() => setComposeOpen(true)} onBrowse={() => setBrowsing(true)} />
+        )}
         <div className="legend">
           <span><i className="dot cyan" />{copy.layerColor}</span>
           <span><i className="dot large" />{copy.nodeSize}</span>
@@ -584,6 +604,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
 
       {selectedConcept && selectedRelations ? (
         <aside className="relation-panel">
+          {myRoute && <AitiReturn language={language} route={myRoute} conceptKey={selectedConcept.key} onReturn={() => setComposeOpen(true)} />}
           <div className="relation-head">
             <span>{selectedNote ? copy.reading : copy.localMap}</span>
             <div className="relation-actions">
@@ -757,43 +778,23 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         })}>
           {autoRotate ? copy.pause : copy.rotate}
         </button>
-        <div className="mode-switch" role="group" aria-label={copy.viewMode}>
-          {([
-            ["structure", copy.structureMode],
-            ["path", copy.pathMode],
-          ] as const).map(([mode, label]) => (
-            <button
-              key={mode}
-              data-mode={mode}
-              className={viewMode === mode ? "on" : ""}
-              aria-pressed={viewMode === mode}
-              onClick={() => chooseViewMode(mode)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          ref={tourTriggerRef}
-          className="tour-trigger"
-          onClick={enterTour}
-          aria-pressed={isTouring}
-        >
-          {copy.tour}
-        </button>
-        <button className="route-compose-trigger" onClick={() => setComposeOpen(true)}>{copy.mapPath}</button>
+        {/* The author path stays reachable at ?view=path; it is no longer offered here. */}
+        {viewMode === "path" && !admiring && (
+          <button type="button" className="mode-return" onClick={() => chooseViewMode("structure")}>
+            {copy.structureMode}
+          </button>
+        )}
+        <AitiControls language={language} hasResult={myRoute !== null} touring={isTouring} playRef={tourTriggerRef} admiring={admiring} onAdmire={admireMyRoute}
+          showTest={activeLayer > 0 || selectedKey !== null || browsing} onPlay={playMyRoute} onOpen={() => setComposeOpen(true)} />
         <span>
-          {selectedKey
-            ? copy.relationControls
-            : viewMode === "structure"
-              ? copy.controls
-              : copy.zoomControls}
+          {selectedKey ? copy.relationControls : viewMode === "structure" ? copy.controls : copy.zoomControls}
         </span>
       </div>
 
       <PersonalRouteLayer
         language={language} playback={tourPlayback} touring={isTouring}
         open={composeOpen} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+        onInspect={chooseConcept} onResult={setMyRoute} onAdmire={() => admireMyRoute(true)}
       />
       {isTouring && (
         <button

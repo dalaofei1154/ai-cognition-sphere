@@ -19,39 +19,60 @@ const bundle = async (name) => {
   });
   return import(pathToFileURL(join(outDir, name + ".mjs")).href);
 };
-const { routeArchetype } = await bundle("route-archetype");
+const { routeArchetype, THEME_OVERRIDE_KEYS } = await bundle("route-archetype");
 const copy = await bundle("archetype-copy");
 const { CONCEPTS, LAYERS } = await bundle("cognition-model");
 
 const pick = (layer, offset = 0) => CONCEPTS.filter((concept) => concept.layer.id === layer)[offset].key;
 const make = (keys, note = "") => ({ title: "t", stations: keys.map((key) => ({ key, note })) });
 
-test("a route that stays near the surface and spreads out is a Daybreak Surveyor", () => {
-  const result = routeArchetype(make([pick(1), pick(1, 1), pick(1, 2), pick(2), pick(2, 1), pick(2, 2), pick(2, 3)]));
+const keys = (list) => make(list.map((name) => name));
+
+test("trying many generators near the surface is a Daybreak Surveyor", () => {
+  const result = routeArchetype(keys(["1:CHATBOT", "1:TEXT GENERATION", "1:IMAGE GENERATION", "1:TEXT-TO-VIDEO", "1:AI SEARCH"]));
   assert.equal(result.rank, "daybreak");
   assert.equal(result.style, "surveyor");
-  assert.equal(result.rarity, "common");
   assert.deepEqual(result.badges, []);
 });
 
-test("a route driving inward without turning back is a Seeker", () => {
-  const result = routeArchetype(make([pick(1), pick(2), pick(3), pick(4), pick(5), pick(5, 1), pick(6)]));
-  assert.equal(result.rank, "deepfield");
-  assert.equal(result.style, "seeker");
+test("the sample story (an article, then a searchable page) is a builder, not a watcher", () => {
+  const result = routeArchetype(keys(["1:AI", "1:PROMPT", "1:TEXT GENERATION", "1:AIGC", "1:AI CODING"]));
+  assert.equal(result.rank, "daybreak");
+  assert.equal(result.style, "weaver");
 });
 
-test("a route that doubles back between layers is a Weaver", () => {
-  const result = routeArchetype(make([pick(1), pick(4), pick(2), pick(4, 1), pick(3), pick(4, 2), pick(2, 1)]));
+test("wiring up retrieval and agents is a Weaver; layer 2 is still Daybreak", () => {
+  const result = routeArchetype(keys(["1:CHATBOT", "2:API", "2:RAG", "2:VECTOR DATABASE", "2:AGENT", "2:MCP"]));
+  assert.equal(result.rank, "daybreak");
   assert.equal(result.style, "weaver");
+});
+
+test("asking how the model works is a Seeker", () => {
+  const result = routeArchetype(keys(["1:CHATBOT", "1:TOKEN", "3:TRANSFORMER", "3:ATTENTION", "3:PRETRAINING"]));
+  assert.equal(result.style, "seeker");
   assert.equal(result.rank, "starstream");
 });
 
-test("a short route is a Watcher whether or not it has notes", () => {
-  const result = routeArchetype(make([pick(1), pick(4), pick(7), pick(7, 1)]));
+test("checking prompts and catching failures is a Watcher", () => {
+  const result = routeArchetype(keys(["1:PROMPT", "1:SYSTEM PROMPT", "4:GUARDRAILS", "6:HALLUCINATION", "6:FACTUALITY"]));
   assert.equal(result.style, "watcher");
-  assert.equal(result.rank, "horizon");
-  assert.equal(result.rarity, "rare");
-  assert.equal(routeArchetype(make([pick(1), pick(4), pick(7), pick(7, 1)], "想了很久")).style, "watcher");
+  assert.equal(result.rank, "deepfield");
+});
+
+test("a tie goes to the style met latest, and generic chat alone is a Watcher", () => {
+  assert.equal(routeArchetype(keys(["1:AI", "1:TEXT GENERATION", "1:AI CODING"])).style, "weaver");
+  assert.equal(routeArchetype(keys(["1:AI", "1:AI CODING", "1:TEXT GENERATION"])).style, "surveyor");
+  assert.equal(routeArchetype(keys(["1:AI", "1:CHATBOT", "1:AIGC", "1:LLM"])).style, "watcher");
+});
+
+test("notes never change the type", () => {
+  const route = ["1:CHATBOT", "2:RAG", "4:EVALUATION", "6:HALLUCINATION"];
+  assert.deepEqual(routeArchetype(keys(route)), routeArchetype(make(route, "想了很久")));
+});
+
+test("every theme override names a real concept", () => {
+  const known = new Set(CONCEPTS.map((concept) => concept.key));
+  THEME_OVERRIDE_KEYS.forEach((key) => assert.ok(known.has(key), key));
 });
 
 test("one stray deep station does not lift the rank", () => {

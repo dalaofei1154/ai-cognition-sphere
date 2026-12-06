@@ -17,6 +17,8 @@ type TourCaptionProps = {
   language: Lang;
   playback: TourPlayback;
   onCompose: () => void;
+  shared?: boolean;
+  onAdmire?: () => void;
 };
 
 const COPY = {
@@ -38,7 +40,7 @@ const COPY = {
   },
 } as const;
 
-export default function TourCaption({ language, playback, onCompose }: TourCaptionProps) {
+export default function TourCaption({ language, playback, onCompose, shared = false, onAdmire }: TourCaptionProps) {
   const [station, setStation] = useState<number | null>(null);
   const [reached, setReached] = useState(-1);
   const [paused, setPaused] = useState(false);
@@ -146,6 +148,8 @@ export default function TourCaption({ language, playback, onCompose }: TourCapti
           route={personal}
           onReplay={replay}
           onCompose={onCompose}
+          shared={shared}
+          onAdmire={onAdmire}
         />
       )}
       <div

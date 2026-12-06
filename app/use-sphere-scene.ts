@@ -669,6 +669,7 @@ export function useSphereScene({
       pathCore.renderOrder = 6;
       pathGlow.renderOrder = 5;
       root.add(pathGlow, pathCore);
+      let pathDrawCurve: InstanceType<typeof THREE.CatmullRomCurve3> = pathCurve;
 
       const flowCount = 40;
       const flowPositions = new Float32Array(flowCount * 3);
@@ -851,6 +852,16 @@ export function useSphereScene({
         routeAhead.computeLineDistances();
         routeStart.position.copy(tourCurve.getPoint(0));
         routeEnd.position.copy(tourCurve.getPoint(1));
+        // Path view draws the same route: the author's by default, a visitor's
+        // own while they admire it.
+        const drawCurve = active.tour === AUTHOR_ROUTE || routeNodes.length < 2 ? pathCurve : tourCurve;
+        if (drawCurve !== pathDrawCurve) {
+          pathDrawCurve = drawCurve;
+          pathCore.geometry.dispose();
+          pathGlow.geometry.dispose();
+          pathCore.geometry = new THREE.TubeGeometry(drawCurve, 420, 0.008, 5, false);
+          pathGlow.geometry = new THREE.TubeGeometry(drawCurve, 420, 0.038, 6, false);
+        }
       };
 
       const starsGeometry = new THREE.BufferGeometry();
@@ -1212,7 +1223,7 @@ export function useSphereScene({
           const phase = (time * 0.04) % 1;
           for (let i = 0; i < flowCount; i += 1) {
             const progress = (phase - i / flowCount + 1) % 1;
-            const point = pathCurve.getPoint(progress);
+            const point = pathDrawCurve.getPoint(progress);
             flowPositions.set([point.x, point.y, point.z], i * 3);
           }
           flowGeometry.attributes.position.needsUpdate = true;
@@ -1928,6 +1939,8 @@ export function useSphereScene({
         flareTexture.dispose();
         ringGeometries.forEach((geometry) => geometry.dispose());
         routeAheadGeometry.dispose();
+        pathCore.geometry.dispose();
+        pathGlow.geometry.dispose();
         ringMaterials.forEach((ringMaterial) => ringMaterial.dispose());
         bloomPass.dispose();
         composer.dispose();

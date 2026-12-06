@@ -102,7 +102,7 @@ Choose **Start tour** to follow the author’s path. Click a progress dot or pre
    ```
 
    Each station uses `layer:KEY` from the prompt’s concept list. Add `| note` to give the station its own caption. A route needs 3–20 recognized stations. The title and notes are optional. Titles longer than 40 characters and notes longer than 60 are shortened.
-3. The tour ends on a constellation card. Its route type combines four ranks and four navigation styles. The rank comes from the second-deepest station. The style depends on the number of stations and how the route moves between layers. The card shows a rarity based on simulated routes and can award the *All-Sky* and *Traverser* badges.
+3. The tour ends on a constellation card. Its route type combines four ranks and four navigation styles. The rank comes from the second-deepest station. The style depends on which kind of AI work most of its concepts describe: asking how it works, trying and comparing, building and connecting, or steering and checking. The card shows a rarity based on simulated routes and can award the *All-Sky* and *Traverser* badges.
 
 **Privacy and sharing.** Your story goes only to the AI you choose. The sphere processes the pasted route in your browser and does not upload or store it. Choose **Copy link** on the constellation card to share. The offline edition also creates a link to the public website. The confirmation tells you how many notes the link includes. Anyone who opens it can read the route title and notes and play a shorter tour. The route stays in the `#route=` fragment, which browsers omit from server requests. If the link reaches 1,800 characters, shorten the notes or remove a station and try again.
 

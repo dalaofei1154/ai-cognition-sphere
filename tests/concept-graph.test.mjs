@@ -192,14 +192,16 @@ test("label policy separates overview, path and active-layer reading", () => {
   assert.match(policy, /return activeLayer === nodeLayer/);
 });
 
-test("structure and author path are the only public view modes", () => {
+test("structure and author path remain the only view modes", () => {
   assert.match(source, /type ViewMode = "structure" \| "path"/);
   assert.doesNotMatch(source, /type ViewMode[^\n]+stellar/);
   assert.match(source, /const \[viewMode, setViewMode\] = useState<ViewMode>\("structure"\)/);
   assert.match(source, /const chooseViewMode = \(mode: ViewMode\)/);
   assert.match(source, /edges\.visible = currentViewMode === "structure"/);
   assert.match(source, /const pathMode = currentViewMode === "path"/);
-  assert.match(source, /\["path", copy\.pathMode\]/);
+  // The author path is kept, but no longer offered on the homepage controls.
+  assert.doesNotMatch(source, /\["path", copy\.pathMode\]/);
+  assert.match(source, /chooseViewMode\("structure"\)/);
   assert.match(uiSource, /pathMode: "作者路径"/);
   assert.match(uiSource, /pathMode: "Author path"/);
   assert.doesNotMatch(uiSource, /ONE PATH|探索路径/);
@@ -225,7 +227,8 @@ test("onboarding and epistemic framing are explicit but restrained", () => {
   assert.match(source, /这是一种认知模型，不是唯一分类体系/);
   assert.match(source, /它不是完整的 AI 社会影响地图/);
   assert.match(source, /setShowScrollHint\(false\)/);
-  assert.match(source, /className=\{activeLayer > 0 \|\| selectedKey \? "intro compact"/);
+  assert.match(source, /className=\{activeLayer > 0 \|\| selectedKey \|\| browsing \|\| admiring \? "intro compact" : "intro aiti-intro"\}/);
+  assert.match(source, /<AitiLaunch /);
 });
 
 test("structure view owns a bounded continuous cognitive-depth navigator", () => {
