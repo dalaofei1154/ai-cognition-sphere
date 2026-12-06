@@ -18,6 +18,19 @@ export type AitiReading = {
   evidence: RouteStationInput | null;
   /** Unlit concepts most connected to the route, closest first. */
   nearby: string[];
+  /** Where the route stands on the eight layers, all from the route itself. */
+  position: AitiPosition;
+};
+
+export type AitiPosition = {
+  /** The layer that set the rank: the second-deepest station's. */
+  reached: number;
+  /** The deepest single station; deeper than `reached` when one star went ahead. */
+  deepest: number;
+  /** Layers with at least one lit star, surface first. */
+  walked: number[];
+  /** Layers left between `reached` and the boundary (layer 8). */
+  toBoundary: number;
 };
 
 const layerOf = (key: string) => CONCEPT_BY_KEY.get(key)?.layer.id ?? 9;
@@ -64,5 +77,11 @@ export function readRoute(route: PersonalRoute): AitiReading | null {
     toLayer: Math.max(...layers),
     evidence,
     nearby: darkNeighbours(route),
+    position: {
+      reached,
+      deepest: sorted[0],
+      walked: [...new Set(layers)].sort((a, b) => a - b),
+      toBoundary: 8 - reached,
+    },
   };
 }

@@ -41,6 +41,20 @@ test("a reading quotes the visitor and offers unlit neighbours only", () => {
   reading.nearby.forEach((key) => assert.equal(lit.has(key), false));
 });
 
+test("the position follows the rank rule and counts walked layers", () => {
+  const route = { title: "t", stations: [
+    { key: "1:CHATBOT", note: "a" }, { key: "1:PROMPT", note: "b" },
+    { key: "2:RAG", note: "c" }, { key: "5:CONTROL", note: "d" }, { key: "8:UNDERSTANDING", note: "e" },
+  ] };
+  const { position } = readRoute(route);
+  assert.equal(position.reached, 5);
+  assert.equal(position.deepest, 8);
+  assert.deepEqual(position.walked, [1, 2, 5, 8]);
+  assert.equal(position.toBoundary, 3);
+  const surface = readRoute({ title: "", stations: route.stations.slice(0, 2) }).position;
+  assert.deepEqual([surface.reached, surface.deepest, surface.toBoundary], [1, 1, 7]);
+});
+
 test("removing a star recalculates the reading", () => {
   const route = { title: "t", stations: [
     { key: "1:CHATBOT", note: "a" }, { key: "2:RAG", note: "b" }, { key: "4:EVALUATION", note: "c" },

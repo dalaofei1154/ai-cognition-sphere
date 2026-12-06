@@ -64,6 +64,14 @@ export const AITI_COPY = {
     stats: (lit: number, total: number, from: number, to: number) => (
       `点亮 ${lit} / ${total} 颗星 · ` + (from === to ? `停在第 ${from} 层` : `从第 ${from} 层到第 ${to} 层`)
     ),
+    // position
+    positionEyebrow: "你的位置",
+    positionReached: (reached: number) => `你走到了第 ${reached} 层`,
+    positionWalked: (walked: number, total: number) => `${total} 层里走过 ${walked} 层`,
+    positionToBoundary: (left: number) =>
+      left === 0 ? "已经抵达边界" : `离边界还差 ${left} 层`,
+    positionDeepest: (deepest: number) => `最深一步到第 ${deepest} 层`,
+    positionNote: "这是从你自己的路线算出来的，不和其他人比较。",
     play: "播放我的路线",
     admire: "欣赏我的星路 ✦",
     adjust: "去掉不贴切的星",
@@ -128,6 +136,13 @@ export const AITI_COPY = {
     stats: (lit: number, total: number, from: number, to: number) => (
       `${lit} / ${total} stars lit · ` + (from === to ? `layer ${from}` : `layers ${from} → ${to}`)
     ),
+    positionEyebrow: "Your position",
+    positionReached: (reached: number) => `You reached layer ${reached}`,
+    positionWalked: (walked: number, total: number) => `${walked} of ${total} layers walked`,
+    positionToBoundary: (left: number) =>
+      left === 0 ? "You reached the boundary" : `${left} layer${left === 1 ? "" : "s"} from the boundary`,
+    positionDeepest: (deepest: number) => `one step reached layer ${deepest}`,
+    positionNote: "Read from your own route, not compared with anyone else.",
     play: "Play my route",
     admire: "Admire my route ✦",
     adjust: "Remove stars that don't fit",

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Lang } from "./cognition-model";
+import { LAYERS, type Lang } from "./cognition-model";
+import { AITI_COPY } from "./aiti-copy";
 import type { AitiReading } from "./aiti";
 import { LINE_COPY, RANK_COPY, RARITY_COPY, STYLE_COPY } from "./archetype-copy";
 import { sigilMarkup } from "./aiti-sigil";
@@ -129,6 +130,38 @@ export function AitiGallery({ language, current }: { language: Lang; current: Ai
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// "Your position": the eight layers from surface to boundary as one track.
+// Walked layers are filled in their colour, the layer that set the rank is
+// marked, and a star that went deeper on its own is a hollow tick. Everything
+// comes from the visitor's route; nothing is compared with other visitors.
+export function DepthTrack({ language, position }: { language: Lang; position: AitiReading["position"] }) {
+  const text = AITI_COPY[language];
+  const { reached, deepest, walked, toBoundary } = position;
+  return (
+    <div className="aiti-position">
+      <small>{text.positionEyebrow}</small>
+      <p className="aiti-position-line">
+        <b>{text.positionReached(reached)}</b>
+        <span>{text.positionWalked(walked.length, LAYERS.length)} · {text.positionToBoundary(toBoundary)}</span>
+      </p>
+      <ol className="aiti-track" aria-hidden="true">
+        {LAYERS.map((layer) => {
+          const lit = walked.includes(layer.id);
+          const cls = [lit ? "lit" : "", layer.id === reached ? "reached" : "", layer.id === deepest && deepest > reached ? "ahead" : ""]
+            .filter(Boolean).join(" ");
+          return (
+            <li key={layer.id} className={cls} style={{ "--layer": layer.color } as React.CSSProperties}>
+              <i />
+              <span>{layer.short[language]}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {deepest > reached && <p className="aiti-position-note">{text.positionDeepest(deepest)}</p>}
     </div>
   );
 }

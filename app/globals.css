@@ -2544,3 +2544,24 @@ summary:focus-visible {
 }
 .dive-bar button { border: 1px solid #5f6d83; background: transparent; color: #e0e7f3; padding: 4px 10px; font: inherit; cursor: pointer; }
 .dive-bar button:hover { border-color: #b9d3ff; }
+
+/* ── AITI result: your position on the eight layers ────────────── */
+.aiti-position { padding: 14px 0 2px; border-top: 1px solid #ffffff12; }
+.aiti-position > small { display: block; margin-bottom: 6px; color: #b9d3ff; font-size: 11px; letter-spacing: .08em; }
+.aiti-position-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; }
+.aiti-position-line b { color: #fff3d6; font: 600 16px/1.4 var(--font-ui); }
+.aiti-position-line span { color: #9fb0c4; font-size: 12px; }
+.aiti-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.aiti-track li { display: grid; gap: 6px; justify-items: center; }
+.aiti-track i { position: relative; width: 100%; height: 6px; background: #ffffff10; }
+.aiti-track .lit i { background: var(--layer); opacity: .85; }
+.aiti-track .reached i { opacity: 1; box-shadow: 0 0 0 1px #fff3d6; }
+.aiti-track .reached i::after {
+  content: ""; position: absolute; left: 50%; top: -7px; transform: translateX(-50%);
+  border: 4px solid transparent; border-top-color: #fff3d6; border-bottom: 0;
+}
+.aiti-track .ahead i { box-shadow: inset 0 0 0 1px var(--layer); background: transparent; }
+.aiti-track span { color: #6f7f93; font-size: 10px; letter-spacing: .04em; white-space: nowrap; }
+.aiti-track .lit span { color: #b8c3d4; }
+.aiti-track .reached span { color: #fff3d6; font-weight: 600; }
+.aiti-position-note { margin: 8px 0 0; color: #8fa0b4; font-size: 11px; }

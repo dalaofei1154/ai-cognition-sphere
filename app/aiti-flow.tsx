@@ -8,7 +8,7 @@ import { BADGE_COPY, BADGE_LINE, LINE_COPY, RANK_COPY, RARITY_COPY, STYLE_COPY }
 import { ShareLinkButton, StarChart } from "./constellation-card";
 import { ROUTE_MIN_STATIONS, parseRoute, type PersonalRoute } from "./personal-route";
 import { STORY_INTERPRETER } from "./story-interpreter";
-import { AitiGallery, PosterButton, Sigil } from "./aiti-extras";
+import { AitiGallery, DepthTrack, PosterButton, Sigil } from "./aiti-extras";
 import { sharedScore } from "./cosmic-score";
 import { useSoundOn } from "./use-cosmic-score";
 import { QUICK_ITEMS, quickReply } from "./aiti-quick";
@@ -516,6 +516,7 @@ export default function AitiFlow({ language, open, mode, onClose, onPlay, onInsp
                   </p>
                 ))}
               </div>
+              <DepthTrack language={language} position={reading.position} />
               <div className="aiti-evidence">
                 <StarChart route={route} language={language} className="aiti-chart small" />
                 <div>
@@ -526,7 +527,7 @@ export default function AitiFlow({ language, open, mode, onClose, onPlay, onInsp
                       <span>→ {nameOf(reading.evidence.key)}</span>
                     </p>
                   )}
-                  <p className="aiti-stats">{text.stats(reading.lit, TOTAL_STARS, reading.fromLayer, reading.toLayer)}</p>
+                  <p className="aiti-stats">{text.lit(reading.lit, TOTAL_STARS)}</p>
                 </div>
               </div>
 
