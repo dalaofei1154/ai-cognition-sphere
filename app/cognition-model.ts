@@ -769,6 +769,8 @@ export type LabelVisibilityInput = {
   selected: boolean;
   hovered: boolean;
   connected: boolean;
+  /** A concept is open: only it and its relations are named. */
+  focused?: boolean;
 };
 
 export function shouldShowNodeLabel({
@@ -781,8 +783,10 @@ export function shouldShowNodeLabel({
   selected,
   hovered,
   connected,
+  focused = false,
 }: LabelVisibilityInput) {
   if (selected || hovered || connected) return true;
+  if (focused) return false;
   if (!frontFacing) return false;
   if (viewMode === "path") return authorPath;
   if (activeLayer === 0) return overviewLandmark;

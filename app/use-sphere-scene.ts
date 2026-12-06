@@ -32,6 +32,8 @@ import {
   OVERVIEW_VOLUME,
   PROTECTED_LINE_FRAGMENT_SHADER,
   PROTECTED_LINE_VERTEX_SHADER,
+  RELATION_WEB_FRAGMENT_SHADER,
+  RELATION_WEB_VERTEX_SHADER,
   STELLAR_FRAGMENT_SHADER,
   STELLAR_PROFILES,
   STELLAR_VERTEX_SHADER,
@@ -170,9 +172,9 @@ export function useSphereScene({
       composer.addPass(new RenderPass(scene, camera));
       const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(mount.clientWidth / 2, mount.clientHeight / 2),
-        0.62,
-        0.55,
-        0.58,
+        0.42,
+        0.5,
+        0.7,
       );
       // The stock pass writes opaque alpha and would hide the CSS sky behind the
       // canvas. Add colour, keep the scene's own alpha.
@@ -229,16 +231,13 @@ export function useSphereScene({
       const nodeCoronaTexture = makeProceduralTexture(128, (radius, angle) => {
         // Keep the energy ridge outside the solid body silhouette so the
         // brightest band remains visible around the node.
-        const irregularity = 0.43
-          + Math.sin(angle * 7 + 0.8) * 0.024
-          + Math.sin(angle * 17 - 1.2) * 0.016;
-        const rim = Math.exp(-Math.pow((radius - irregularity) / 0.058, 2));
-        const rayPattern = 0.5 + 0.5 * Math.sin(angle * 13 + Math.sin(angle * 5));
-        const corona = radius > irregularity
-          ? Math.exp(-(radius - irregularity) * (4.9 + rayPattern * 2.8))
-          : 0;
-        const quietGlow = Math.exp(-radius * radius * 4.4) * 0.12;
-        return rim * 0.78 + corona * (0.14 + rayPattern * 0.18) + quietGlow;
+        // A smooth, thin ring: at rest it should read as a soft edge, not a
+        // toothed gear. Rays were dropped; brightness now comes from state.
+        const edge = 0.43 + Math.sin(angle * 3 + 0.8) * 0.006;
+        const rim = Math.exp(-Math.pow((radius - edge) / 0.05, 2));
+        const corona = radius > edge ? Math.exp(-(radius - edge) * 7.5) : 0;
+        const quietGlow = Math.exp(-radius * radius * 4.4) * 0.1;
+        return rim * 0.6 + corona * 0.16 + quietGlow;
       });
 
       const coreCoronaTexture = makeProceduralTexture(256, (radius, angle) => {
@@ -370,7 +369,7 @@ export function useSphereScene({
               depthTest: true,
             }),
           );
-          const haloSize = boundary ? 1.28 : theoretical ? 0.74 : 0.48;
+          const haloSize = boundary ? 0.82 : theoretical ? 0.6 : 0.48;
           halo.position.copy(pos);
           halo.scale.setScalar(haloSize);
           halo.userData = { key, haloSize };
@@ -444,7 +443,7 @@ export function useSphereScene({
           depthTest: true,
         }),
       );
-      coreCoronaOuter.scale.setScalar(3.55);
+      coreCoronaOuter.scale.setScalar(3.1);
       coreCoronaOuter.renderOrder = -2;
       root.add(coreCoronaOuter);
 
@@ -566,46 +565,82 @@ export function useSphereScene({
         .filter((item): item is { spec: RelationSpec; from: NodeDatum; to: NodeDatum } =>
           Boolean(item.from && item.to),
         );
+      // Relations hug the shells: a same-layer relation runs along its shell,
+      // a cross-layer one spirals between shells, so the lines draw the sphere.
       const curvedRelationPoints = (from: NodeDatum, to: NodeDatum, segments = 14) => {
-        const midpoint = from.pos.clone().add(to.pos).multiplyScalar(0.5);
-        const radial = midpoint.lengthSq() > 0.0001
-          ? midpoint.clone().normalize()
-          : from.pos.clone().normalize();
-        const control = midpoint.add(
-          radial.multiplyScalar(Math.min(0.78, from.pos.distanceTo(to.pos) * 0.12)),
-        );
-        const curve = new THREE.QuadraticBezierCurve3(from.pos, control, to.pos);
-        const samples = curve.getPoints(segments);
+        const samples = sphericalRoutePoints([from.pos, to.pos], segments);
         return samples.slice(0, -1).flatMap((point, index) => {
           const next = samples[index + 1];
           return [point.x, point.y, point.z, next.x, next.y, next.z];
         });
       };
-      const overviewRelations = resolvedRelations.filter(({ from, to }) =>
-        OVERVIEW_LANDMARK_KEYS.has(from.key) && OVERVIEW_LANDMARK_KEYS.has(to.key),
-      );
-      const edgePoints = overviewRelations.flatMap(({ from, to }) =>
-        curvedRelationPoints(from, to),
-      );
+      // The relation web: all relations at once, and the only thing that draws
+      // the sphere. Each line is oriented inner → outer so the entrance grows
+      // the web from the core outward, layer by layer, with the stars.
+      const WEB_SEGMENTS = 24;
+      const webPositions: number[] = [];
+      const webProgress: number[] = [];
+      const webDelays: number[] = [];
+      const webColors: number[] = [];
+      const webLayers: number[] = [];
+      // Flow: distance along the line, which way the relation points, and a
+      // per-line speed and phase so the web never marches in step.
+      const webDistance: number[] = [];
+      const webFlow: number[] = [];
+      const webColor = new THREE.Color();
+      resolvedRelations.forEach(({ from, to }, index) => {
+        const [inner, outer] = from.layer.id >= to.layer.id ? [from, to] : [to, from];
+        const samples = sphericalRoutePoints([inner.pos, outer.pos], WEB_SEGMENTS);
+        const delay = layerIgnitionAt(inner.layer.id) + 0.35 + seeded(index * 37 + 5) * 0.7;
+        const innerColor = new THREE.Color(inner.layer.color);
+        const outerColor = new THREE.Color(outer.layer.color);
+        const lengths = [0];
+        for (let sample = 1; sample < samples.length; sample += 1) {
+          lengths.push(lengths[sample - 1] + samples[sample].distanceTo(samples[sample - 1]));
+        }
+        // Dots travel from the relation's source to its target.
+        const direction = inner === from ? 1 : -1;
+        const speed = 0.75 + seeded(index * 53 + 11) * 0.5;
+        const phase = seeded(index * 71 + 3) * 10;
+        for (let step = 0; step < samples.length - 1; step += 1) {
+          [step, step + 1].forEach((sample) => {
+            const point = samples[sample];
+            const t = sample / (samples.length - 1);
+            webColor.copy(innerColor).lerp(outerColor, t);
+            webPositions.push(point.x, point.y, point.z);
+            webProgress.push(t);
+            webDelays.push(delay);
+            webColors.push(webColor.r, webColor.g, webColor.b);
+            webLayers.push(inner.layer.id, outer.layer.id);
+            webDistance.push(lengths[sample]);
+            webFlow.push(direction * speed, phase);
+          });
+        }
+      });
       const edgeGeometry = new THREE.BufferGeometry();
-      edgeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(edgePoints, 3));
-      const edges = new THREE.LineSegments(
-        edgeGeometry,
-        new THREE.ShaderMaterial({
-          uniforms: {
-            uColor: { value: new THREE.Color(0x78a9c7) },
-            uOpacity: { value: 0.105 },
-            uProtectionInner: { value: 0.68 },
-            uProtectionOuter: { value: 1.28 },
-          },
-          vertexShader: PROTECTED_LINE_VERTEX_SHADER,
-          fragmentShader: PROTECTED_LINE_FRAGMENT_SHADER,
-          transparent: true,
-          depthWrite: false,
-        }),
-      );
+      edgeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(webPositions, 3));
+      edgeGeometry.setAttribute("aProgress", new THREE.Float32BufferAttribute(webProgress, 1));
+      edgeGeometry.setAttribute("aDelay", new THREE.Float32BufferAttribute(webDelays, 1));
+      edgeGeometry.setAttribute("aColor", new THREE.Float32BufferAttribute(webColors, 3));
+      edgeGeometry.setAttribute("aLayers", new THREE.Float32BufferAttribute(webLayers, 2));
+      edgeGeometry.setAttribute("aDistance", new THREE.Float32BufferAttribute(webDistance, 1));
+      edgeGeometry.setAttribute("aFlow", new THREE.Float32BufferAttribute(webFlow, 2));
+      const edgeMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uSeconds: { value: 0 },
+          uTime: { value: 0 },
+          uOpacity: { value: 0 },
+          uFocusLayer: { value: 0 },
+          uFlow: { value: reduceMotion ? 0 : 1 },
+        },
+        vertexShader: RELATION_WEB_VERTEX_SHADER,
+        fragmentShader: RELATION_WEB_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+      });
+      const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
       edges.renderOrder = 1;
-      edges.userData.relationCount = overviewRelations.length;
+      edges.userData.relationCount = resolvedRelations.length;
       root.add(edges);
 
       const neighborGeometry = new THREE.BufferGeometry();
@@ -613,8 +648,8 @@ export function useSphereScene({
         neighborGeometry,
         new THREE.ShaderMaterial({
           uniforms: {
-            uColor: { value: new THREE.Color(0xe7f7ff) },
-            uOpacity: { value: 0.48 },
+            uColor: { value: new THREE.Color(0xf6e7c6) },
+            uOpacity: { value: 0.78 },
             uProtectionInner: { value: 0.72 },
             uProtectionOuter: { value: 1.38 },
           },
@@ -976,6 +1011,78 @@ export function useSphereScene({
       let shellPulseLayer = 0;
       let shellPulseStart = Number.NEGATIVE_INFINITY;
       let previousGraphSelection: string | null | undefined;
+      // Neighbourhood framing. Selecting a concept glides the camera back and
+      // round until the concept and every star it relates to fit in the part of
+      // the screen the reading panel leaves free, then hands control back so the
+      // reader can still turn the sphere. Clearing the selection glides back to
+      // the centre.
+      const framing = {
+        key: undefined as string | null | undefined,
+        start: 0,
+        duration: 0,
+        fromPos: new THREE.Vector3(),
+        fromTarget: new THREE.Vector3(),
+        toPos: new THREE.Vector3(),
+        toTarget: new THREE.Vector3(),
+      };
+      let viewShiftX = 0;
+      let viewShiftY = 0;
+      // Where the reading panel sits, so the framed stars land beside it.
+      const panelShift = () => {
+        const panel = document.querySelector<HTMLElement>(".relation-panel");
+        const width = mount.clientWidth;
+        const height = mount.clientHeight;
+        if (!panel || !panel.offsetParent) return { x: 0, y: 0, freeWidth: width, freeHeight: height };
+        const box = panel.getBoundingClientRect();
+        const frame = mount.getBoundingClientRect();
+        if (box.width < width * 0.62) {
+          // Side panel: move the picture left by half the panel.
+          const covered = Math.max(0, frame.right - box.left);
+          return { x: covered / 2, y: 0, freeWidth: width - covered, freeHeight: height };
+        }
+        // Phone: the panel covers the top; move the picture down.
+        const covered = Math.max(0, box.bottom - frame.top);
+        return { x: 0, y: -covered / 2, freeWidth: width, freeHeight: height - covered };
+      };
+      const frameSelection = (key: string | null, now: number) => {
+        framing.key = key;
+        framing.start = now;
+        framing.duration = reduceMotion ? 0 : key ? 1.35 : 1.1;
+        framing.fromPos.copy(camera.position);
+        framing.fromTarget.copy(controls.target);
+        if (!key) {
+          framing.toTarget.set(0, 0, 0);
+          const direction = camera.position.clone().sub(controls.target).normalize();
+          framing.toPos.copy(direction).multiplyScalar(cameraDistanceForDepth(depthProgressRef.current));
+          return;
+        }
+        const keys = new Set([key]);
+        resolvedRelations.forEach(({ spec }) => {
+          if (spec.source === key) keys.add(spec.target);
+          if (spec.target === key) keys.add(spec.source);
+        });
+        const points = [...keys].flatMap((member) => {
+          const node = nodeByKey.get(member);
+          return node ? [node.pos.clone().applyMatrix4(root.matrixWorld)] : [];
+        });
+        const selected = points[0];
+        if (!selected) return;
+        const centre = points.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / points.length);
+        const radius = Math.max(1.1, ...points.map((point) => point.distanceTo(centre)));
+        // Look from outside, along the selected star's side of the sphere, so
+        // it is never hidden behind the core.
+        const direction = selected.clone().multiplyScalar(0.65).add(centre.clone().multiplyScalar(0.35));
+        if (direction.lengthSq() < 0.01) direction.copy(camera.position);
+        direction.normalize();
+        const { freeWidth, freeHeight } = panelShift();
+        const verticalHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+        const horizontalHalf = Math.atan(Math.tan(verticalHalf) * freeWidth / Math.max(1, mount.clientHeight));
+        const verticalFree = Math.atan(Math.tan(verticalHalf) * freeHeight / Math.max(1, mount.clientHeight));
+        const fit = radius * 1.32 / Math.sin(Math.min(horizontalHalf, verticalFree));
+        const distance = THREE.MathUtils.clamp(fit, 6.2, 26);
+        framing.toTarget.copy(centre);
+        framing.toPos.copy(centre).addScaledVector(direction, distance);
+      };
       let previousFrameAt = performance.now();
       // Entrance: only the dark core at first, then the eight layers light from the
       // inside out while the camera drifts in. Skipped for reduced motion and for
@@ -1151,11 +1258,35 @@ export function useSphereScene({
         } else {
           controls.update();
           tourVeil.style.opacity = "0";
-          const selectedDistance = selectedNodeKey
-            ? DEPTH_CAMERA_DISTANCES[selectedLayer]
-            : null;
-          const controlledDistance = selectedDistance
-            ?? (structureDepthActive || overviewResetPendingRef.current
+          // Frame the selection (or return from it) once per change.
+          if (selectedNodeKey !== framing.key && entranceFinished) {
+            if (selectedNodeKey || framing.key) frameSelection(selectedNodeKey, time);
+            else framing.key = selectedNodeKey;
+          }
+          const framingT = framing.duration > 0
+            ? THREE.MathUtils.clamp((time - framing.start) / framing.duration, 0, 1)
+            : 1;
+          const framingActive = framing.key !== undefined && framingT < 1 && (framing.key !== null || framing.duration > 0);
+          if (framingActive || (framingT >= 1 && time - framing.start < framing.duration + 0.05)) {
+            // Ease in and out, so the glide starts and lands softly.
+            const eased = framingT < 0.5 ? 4 * framingT ** 3 : 1 - Math.pow(-2 * framingT + 2, 3) / 2;
+            controls.target.lerpVectors(framing.fromTarget, framing.toTarget, eased);
+            camera.position.lerpVectors(framing.fromPos, framing.toPos, eased);
+            camera.lookAt(controls.target);
+          }
+          // Shift the picture so the framed stars sit beside the reading panel.
+          const shift = selectedNodeKey ? panelShift() : { x: 0, y: 0 };
+          const shiftEase = 1 - Math.exp(-3.2 * frameDelta);
+          viewShiftX += (shift.x - viewShiftX) * shiftEase;
+          viewShiftY += (shift.y - viewShiftY) * shiftEase;
+          if (Math.abs(viewShiftX) > 0.5 || Math.abs(viewShiftY) > 0.5) {
+            camera.setViewOffset(mount.clientWidth, mount.clientHeight, viewShiftX, viewShiftY, mount.clientWidth, mount.clientHeight);
+          } else if (camera.view?.enabled) {
+            camera.clearViewOffset();
+          }
+          const controlledDistance = selectedNodeKey || framingActive
+            ? null
+            : (structureDepthActive || overviewResetPendingRef.current
               ? cameraDistanceForDepth(depthProgress)
               : null);
           if (controlledDistance !== null) {
@@ -1189,7 +1320,7 @@ export function useSphereScene({
 
         coreRimMaterial.uniforms.uTime.value = motionTime;
         const coronaPulse = reduceMotion ? 1 : 1 + Math.sin(time * 0.34) * 0.018;
-        coreCoronaOuter.scale.setScalar(3.55 * coronaPulse);
+        coreCoronaOuter.scale.setScalar(3.1 * coronaPulse);
         coreCoronaInner.scale.setScalar(2.8 * (2 - coronaPulse));
         const outerCoronaMaterial = coreCoronaOuter.material as InstanceType<typeof THREE.SpriteMaterial>;
         const innerCoronaMaterial = coreCoronaInner.material as InstanceType<typeof THREE.SpriteMaterial>;
@@ -1204,8 +1335,8 @@ export function useSphereScene({
         const coreGlowPresence = tourFrame
           ? 0.22 + 0.78 * THREE.MathUtils.smoothstep(tourFrame.distance, 9, 19)
           : 1;
-        outerCoronaMaterial.opacity = 0.2 * coreGlowPresence;
-        innerCoronaMaterial.opacity = 0.105 * coreGlowPresence;
+        outerCoronaMaterial.opacity = 0.11 * coreGlowPresence;
+        innerCoronaMaterial.opacity = 0.06 * coreGlowPresence;
         coreRimMaterial.uniforms.uOpacity.value = 0.92 * coreGlowPresence;
         lensArcMaterials.forEach((material, index) => {
           const baseOpacity = Number(material.userData.baseOpacity);
@@ -1291,53 +1422,34 @@ export function useSphereScene({
         const tourGridPresence = tourFrame
           ? THREE.MathUtils.smoothstep(tourFrame.distance, 18.5, 21.6)
           : 1;
-        shells.forEach((shell, index) => {
-          const material = shell.material as InstanceType<typeof THREE.MeshBasicMaterial>;
-          if (currentViewMode === "path" && !touring) {
-            material.opacity = index === 7 ? 0.04 : 0.006;
-          } else {
-            const layerDepth = index + 1;
-            const layerFocus = Math.exp(-Math.pow((sceneDepth - layerDepth) / 0.62, 2));
-            const overviewPresence = Math.max(0, 1 - sceneDepth / 0.7);
-            const pulseBoost = shellPulseLayer === layerDepth ? shellPulse * 0.045 : 0;
-            material.opacity = selectedNodeKey
-              ? (layerDepth === selectedLayer ? (index === 7 ? 0.034 : 0.028) : 0.004)
-              : Math.max(
-                  index === 7 ? 0.012 : 0.004,
-                  (index === 7 ? 0.068 : 0.011) * overviewPresence
-                    + layerFocus * (index === 7 ? 0.025 : 0.024)
-                    + pulseBoost,
-                );
-          }
-          const shellReveal = layerReveal(index + 1, entranceSeconds);
-          material.opacity *= shellReveal * tourGridPresence;
-          // A brief brightening as each ring arrives gives the reveal its sweep.
-          const ringFlash = entranceFinished ? 0 : Math.sin(shellReveal * Math.PI) * 0.5;
-          ringMaterials[index].opacity = Math.min(
-            0.34 + ringFlash,
-            ((index === 7 ? 0.2 : 0.11) + material.opacity * 4) * shellReveal + ringFlash,
-          ) * tourGridPresence;
-          shell.visible = tourGridPresence > 0.002;
-          shell.scale.setScalar(
-            !reduceMotion && structureDepthActive && shellPulseLayer === index + 1
-              ? 1 + shellPulse * 0.014
-              : 1,
-          );
+        // The wireframe shells and armillary rings are retired: the relation
+        // web below is what draws the sphere now.
+        shells.forEach((shell) => {
+          shell.visible = false;
         });
-        const edgeMaterial = edges.material as InstanceType<typeof THREE.ShaderMaterial>;
-        edgeMaterial.uniforms.uOpacity.value = 0.105 * (
-          1 - THREE.MathUtils.smoothstep(sceneDepth, 0.08, 0.68)
-        ) * THREE.MathUtils.smoothstep(entranceSeconds, 4.4, 6);
-        edges.visible = currentViewMode === "structure"
+        const overviewWebActive = currentViewMode === "structure"
           && selectedLayer === 0
           && sceneDepth < 0.7
           && !selectedNodeKey
           && !touring;
-        neighborEdges.visible = Boolean(selectedNodeKey);
+        edgeMaterial.uniforms.uSeconds.value = entranceSeconds;
+        edgeMaterial.uniforms.uTime.value = motionTime;
+        // Inside a layer, its own relations stand out and the rest recede.
+        edgeMaterial.uniforms.uFocusLayer.value = structureDepthActive && selectedLayer > 0 && !selectedNodeKey
+          ? selectedLayer
+          : 0;
+        edgeMaterial.uniforms.uOpacity.value = (
+          selectedNodeKey ? 0.022 : currentViewMode === "path" && !touring ? 0.03 : 0.085
+        ) * tourGridPresence;
+        edges.visible = tourGridPresence > 0.002;
 
         raycaster.setFromCamera(pointer, camera);
         const hoverHit = raycaster.intersectObjects(hitTargets)[0];
         hover = hoverHit ? nodeByKey.get(String(hoverHit.object.userData.key)) ?? null : null;
+
+        // Stars near the cursor wake up, like attention following the visitor.
+        const attentionActive = overviewWebActive && pointer.x < 2;
+        const pointerAspect = mount.clientWidth / Math.max(1, mount.clientHeight);
         renderer.domElement.style.cursor = hover ? "pointer" : touring ? "default" : "grab";
 
         const connected = new Set<string>();
@@ -1347,12 +1459,16 @@ export function useSphereScene({
             if (spec.target === selectedNodeKey) connected.add(spec.source);
           });
         }
-        if (selectedNodeKey !== previousGraphSelection) {
-          previousGraphSelection = selectedNodeKey;
-          const points = selectedNodeKey
+        // A selected star shows its relations; in the overview, so does the
+        // star under the cursor, lifted out of the web.
+        const hoverWebKey = overviewWebActive && hover ? hover.key : null;
+        const graphKey = selectedNodeKey ?? hoverWebKey;
+        if (graphKey !== previousGraphSelection) {
+          previousGraphSelection = graphKey;
+          const points = graphKey
             ? resolvedRelations
                 .filter(({ spec }) =>
-                  spec.source === selectedNodeKey || spec.target === selectedNodeKey,
+                  spec.source === graphKey || spec.target === graphKey,
                 )
                 .flatMap(({ from, to }) => curvedRelationPoints(from, to, 18))
             : [];
@@ -1361,6 +1477,9 @@ export function useSphereScene({
             new THREE.Float32BufferAttribute(points, 3),
           );
         }
+        neighborEdges.visible = Boolean(graphKey);
+        (neighborEdges.material as InstanceType<typeof THREE.ShaderMaterial>)
+          .uniforms.uOpacity.value = selectedNodeKey ? 0.78 : 0.42;
 
         const cameraDirection = camera.position.clone().normalize();
         const overviewLabels: Array<{
@@ -1467,7 +1586,7 @@ export function useSphereScene({
                 ? 0.24
                 : 0.12 + overviewDepthCue * 0.16;
             haloMaterial.opacity = boundary
-              ? 0.34
+              ? 0.15
               : pathVisible
                 ? 0.2
                 : OVERVIEW_VOLUME.haloOpacityBack
@@ -1475,6 +1594,16 @@ export function useSphereScene({
                     OVERVIEW_VOLUME.haloOpacityFront - OVERVIEW_VOLUME.haloOpacityBack
                   )
                   + overviewLimbCue * OVERVIEW_VOLUME.haloOpacityLimb;
+          }
+
+          let attention = 0;
+          if (attentionActive && frontFacing) {
+            attention = Math.exp(-(
+              ((projected.x - pointer.x) * pointerAspect) ** 2 + (projected.y - pointer.y) ** 2
+            ) / 0.03);
+            stellarOpacity = Math.min(1, stellarOpacity + attention * 0.6);
+            stellarActivity += attention * 0.6;
+            haloMaterial.opacity += attention * 0.38;
           }
 
           nodeMaterial.uniforms.uTime.value = motionTime;
@@ -1522,7 +1651,7 @@ export function useSphereScene({
               ? (boundary ? 1.42 : 2.25)
               : isHovered
                 ? (boundary ? 1.28 : 1.8)
-                : modeScale * (1 + tourWeight * (boundary ? 0.32 : 0.52)),
+                : modeScale * (1 + tourWeight * (boundary ? 0.32 : 0.52)) * (1 + attention * 0.55),
           );
           const baseHalo = Number(node.halo!.userData.haloSize);
           const activeScale = touring
@@ -1676,6 +1805,7 @@ export function useSphereScene({
               selected: isSelected,
               hovered: isHovered,
               connected: isConnected,
+              focused: Boolean(selectedNodeKey),
             });
             if (onScreen && shouldLabel && layerLabelReady) {
               overviewLabels.push({
@@ -1709,6 +1839,25 @@ export function useSphereScene({
             top: coreScreenY - 26,
             bottom: coreScreenY + 26,
           }];
+          // Text and panels drawn over the sphere: a star name under them is
+          // unreadable and makes the copy unreadable too.
+          const mountBox = mount.getBoundingClientRect();
+          document
+            .querySelectorAll<HTMLElement>(".intro:not(.compact) > *, .layer-panel, .scroll-hint")
+            .forEach((element) => {
+              if (!element.offsetParent) return;
+              const box = element.getBoundingClientRect();
+              if (box.width === 0 || box.height === 0) return;
+              placedBoxes.push({
+                left: box.left - mountBox.left - 6,
+                right: box.right - mountBox.left + 6,
+                top: box.top - mountBox.top - 6,
+                bottom: box.bottom - mountBox.top + 6,
+              });
+            });
+          // Phones fit only a handful of names before the picture turns to text.
+          const labelBudget = mount.clientWidth < 560 ? 7 : Number.POSITIVE_INFINITY;
+          let placedLabels = 0;
           overviewLabels
             .sort((left, right) => right.priority - left.priority)
             .forEach((candidate) => {
@@ -1731,11 +1880,12 @@ export function useSphereScene({
                 || box.bottom < placed.top
                 || box.top > placed.bottom
               ));
-              if (!pinned && (outsideSafeArea || overlaps)) {
+              if (!pinned && (outsideSafeArea || overlaps || placedLabels >= labelBudget)) {
                 candidate.node.label!.style.opacity = "0";
                 return;
               }
               placedBoxes.push(box);
+              placedLabels += 1;
               candidate.node.label!.style.opacity = String(candidate.opacity);
             });
         }
@@ -1905,10 +2055,10 @@ export function useSphereScene({
           0.52 * THREE.MathUtils.smoothstep(entranceSeconds, 0.2, 3.2);
         const tourBloom = tourFrame
           ? 0.3 + 0.32 * THREE.MathUtils.smoothstep(tourFrame.distance, 7.6, 15)
-          : 0.62;
+          : 0.42;
         bloomPass.strength = entranceFinished
           ? tourBloom
-          : 0.62 + 0.5 * Math.sin(entranceProgress * Math.PI);
+          : 0.42 + 0.5 * Math.sin(entranceProgress * Math.PI);
         composer.render(frameDelta);
       };
       animate();

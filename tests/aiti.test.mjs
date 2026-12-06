@@ -59,3 +59,26 @@ test("the prompt carries the visitor's story in place of the placeholder", () =>
   assert.match(buildRoutePrompt("en"), /Write your experience here/);
   assert.match(prompt, /摘录我原文/);
 });
+
+const { sigilMarkup } = await bundle("aiti-sigil");
+const { posterUrl } = await bundle("aiti-poster");
+
+test("all sixteen AITI sigils are distinct and contain no visitor text", () => {
+  const ranks = ["daybreak", "starstream", "deepfield", "horizon"];
+  const styles = ["seeker", "surveyor", "weaver", "watcher"];
+  const marks = new Set();
+  for (const rank of ranks) for (const style of styles) {
+    const mark = sigilMarkup(rank, style);
+    assert.doesNotMatch(mark, /NaN|undefined|<script|<text/);
+    marks.add(mark);
+  }
+  assert.equal(marks.size, 16);
+});
+
+test("the poster points at the public page only, never a local or route URL", () => {
+  assert.equal(posterUrl("https://example.org/sphere/index.html?lang=zh#route=abc"), "example.org/sphere");
+  assert.equal(posterUrl("https://example.org/"), "example.org");
+  assert.equal(posterUrl("http://localhost:5191/index.html"), "");
+  assert.equal(posterUrl("http://127.0.0.1:3000/"), "");
+  assert.equal(posterUrl("file:///Users/someone/AI.html"), "");
+});

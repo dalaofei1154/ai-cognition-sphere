@@ -5,6 +5,19 @@ import type { Lang } from "./cognition-model";
 export const AITI_COPY = {
   zh: {
     close: "关闭",
+    soundOn: "开启声音",
+    soundOff: "关闭声音",
+    paste: "从剪贴板粘贴",
+    soundInvite: "开启声音：每颗星点亮时都有自己的音高",
+    submitHint: "⌘/Ctrl + Enter",
+    // quick
+    quickEyebrow: "30 秒 AITI",
+    quickTitle: "这些事，你做过哪些？",
+    quickHelp: "勾选做过的，至少 3 条。越往下越靠近球心。",
+    quickNote: "勾选只是粗略定位；写下具体经历，AI 能点得更准。",
+    quickMore: (n: number) => `再选 ${n} 条`,
+    quickLight: (n: number) => `点亮这 ${n} 颗星`,
+    quickToWrite: "想更准？写下经历，让 AI 定位",
     // write
     writeEyebrow: "01 · 写下经历",
     writeTitle: "你用 AI 做过什么？",
@@ -62,6 +75,18 @@ export const AITI_COPY = {
   },
   en: {
     close: "Close",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
+    paste: "Paste from clipboard",
+    soundInvite: "Turn on sound: every star you light has its own note",
+    submitHint: "⌘/Ctrl + Enter",
+    quickEyebrow: "30-second AITI",
+    quickTitle: "Which of these have you done?",
+    quickHelp: "Tick what you have done, at least 3. Lower lines sit closer to the core.",
+    quickNote: "Ticks give a rough position; a written story lets the AI place you more precisely.",
+    quickMore: (n: number) => `Pick ${n} more`,
+    quickLight: (n: number) => `Light these ${n} stars`,
+    quickToWrite: "Want it sharper? Write your story for the AI",
     writeEyebrow: "01 · Your story",
     writeTitle: "What have you done with AI?",
     writeHelp: "Describe what you gave the AI, what you asked it to do, or what you made together. The more specific, the sharper the stars.",

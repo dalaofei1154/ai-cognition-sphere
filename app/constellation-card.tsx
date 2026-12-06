@@ -84,7 +84,7 @@ const ringScale = (from: number, to: number) => {
 
 type ChartPoint = { layer: number; angle: number; x: number; y: number };
 
-function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) => number) {
+export function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) => number) {
   const end = to.x.toFixed(2) + " " + to.y.toFixed(2);
   if (from.layer !== to.layer) return "L " + end;
   let delta = to.angle - from.angle;

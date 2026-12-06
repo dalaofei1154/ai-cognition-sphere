@@ -24,6 +24,7 @@ type PersonalRouteLayerProps = {
   playback: TourPlayback;
   touring: boolean;
   open: boolean;
+  mode: "quick" | "write";
   onOpenChange: (open: boolean) => void;
   /** Enters the tour; the route has already been set when this is called. */
   onPlay: () => void;
@@ -36,7 +37,7 @@ type PersonalRouteLayerProps = {
 // Owns everything about a visitor's own route: the AITI flow, opening a
 // #route= link, and handing the route to the tour.
 export default function PersonalRouteLayer({
-  language, playback, touring, open, onOpenChange: setOpen, onPlay, onExit, onInspect, onResult, onAdmire,
+  language, playback, touring, open, mode, onOpenChange: setOpen, onPlay, onExit, onInspect, onResult, onAdmire,
 }: PersonalRouteLayerProps) {
   const [linkError, setLinkError] = useState(false);
   // A route opened from someone else's link ends on an invitation to test.
@@ -110,6 +111,7 @@ export default function PersonalRouteLayer({
       <AitiFlow
         language={language}
         open={open}
+        mode={mode}
         onClose={() => setOpen(false)}
         onPlay={(route) => play(route, PERSONAL_REVIEW_PACE)}
         onInspect={(key) => { setOpen(false); onInspect(key); }}

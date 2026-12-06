@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CosmicScore } from "./cosmic-score";
+import { useEffect, useSyncExternalStore } from "react";
+import { sharedScore } from "./cosmic-score";
+
+/** Whether sound is on, for any component. */
+export function useSoundOn() {
+  const score = sharedScore();
+  return useSyncExternalStore(score.subscribe, () => score.isRunning, () => false);
+}
 
 // Owns the generative score: it starts only from the reader's click, follows the
 // depth they have reached, and chimes softly when they open a concept.
@@ -18,34 +24,32 @@ export function useCosmicScore({
 }) {
   // The score follows the active layer, or the layer of the concept being read.
   const depth = selectedKey ? Number(selectedKey.split(":")[0]) || 0 : activeLayer;
-  const [soundOn, setSoundOn] = useState(false);
-  const scoreRef = useRef<CosmicScore | null>(null);
+  const soundOn = useSoundOn();
 
   const toggleSound = () => {
-    const score = scoreRef.current ?? new CosmicScore();
-    scoreRef.current = score;
+    const score = sharedScore();
     if (score.isRunning) {
       score.stop();
-      setSoundOn(false);
     } else {
       // Browsers block audio until a gesture, so the opening music would always
       // arrive too late. Replay the sphere's entrance alongside it, but only from
       // the overview: mid-reading it would yank the view away.
       if (atOverview) entranceReplayRef.current += 1;
       const withEntrance = atOverview;
-      void score.start(withEntrance).then(() => setSoundOn(score.isRunning));
+      void score.start(withEntrance);
     }
   };
 
   useEffect(() => {
-    scoreRef.current?.setDepth(depth);
+    sharedScore().setDepth(depth);
   }, [depth, soundOn]);
 
   useEffect(() => {
-    if (selectedKey) scoreRef.current?.chime();
+    if (selectedKey) sharedScore().chime();
   }, [selectedKey]);
 
-  useEffect(() => () => scoreRef.current?.dispose(), []);
+  // The score is shared, so leaving the page only fades it out.
+  useEffect(() => () => sharedScore().stop(), []);
 
   return { soundOn, toggleSound };
 }

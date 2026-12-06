@@ -24,7 +24,7 @@ const RANK_BY_DEPTH: RankId[] = [
 // pick them from a visitor's story: over 8% common, 2–8% uncommon, under 2%
 // rare. It is a model of likely routes, not visitor data; revisit once real
 // routes are shared.
-const RARITY: Record<RankId, Record<StyleId, Rarity>> = {
+export const RARITY: Record<RankId, Record<StyleId, Rarity>> = {
   daybreak: { seeker: "uncommon", surveyor: "uncommon", weaver: "common", watcher: "uncommon" },
   starstream: { seeker: "uncommon", surveyor: "uncommon", weaver: "common", watcher: "uncommon" },
   deepfield: { seeker: "uncommon", surveyor: "rare", weaver: "uncommon", watcher: "uncommon" },

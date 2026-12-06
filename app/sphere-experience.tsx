@@ -22,7 +22,7 @@ import { clampDepth } from "./sphere-visuals";
 import SoundToggle from "./sound-toggle";
 import LanguageSwitch from "./language-switch";
 import PersonalRouteLayer from "./personal-route-layer";
-import { AitiControls, AitiLaunch, AitiReturn, admireCopy, personalActive, useAdmireRoute } from "./aiti-launch";
+import { AitiControls, AitiLaunch, AitiReturn, DiveBar, useAutoDive, admireCopy, personalActive, useAdmireRoute } from "./aiti-launch";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
@@ -51,6 +51,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const [searchOpen, setSearchOpen] = useState(false);
   const [isTouring, setIsTouring] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [composeMode, setComposeMode] = useState<"quick" | "write">("write");
   // The visitor's finished AITI route, if any. It takes the place the author's
   // tour used to hold on the controls bar.
   const [myRoute, setMyRoute] = useState<PersonalRoute | null>(null);
@@ -229,6 +230,8 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     }
   };
 
+  const openCompose = (mode: "quick" | "write") => { setComposeMode(mode); setComposeOpen(true); };
+  const dive = useAutoDive(depthTargetRef, mountRef, Boolean(selectedKey || isTouring || composeOpen || searchOpen), () => { setBrowsing(true); navigateToLayer(1); });
   // Admiring is the path view drawn with the visitor's own route.
   const admiring = admireOn && viewMode === "path" && myRoute !== null;
   useAdmireRoute(tourPlayback, myRoute, admiring, isTouring);
@@ -237,11 +240,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     if (on) { autoRotateRef.current = true; setAutoRotate(true); }
   };
 
-  const playMyRoute = () => {
-    if (!myRoute) return;
-    setTourRoute(tourPlayback, personalActive(myRoute));
-    enterTour();
-  };
+  const playMyRoute = () => { if (myRoute) { setTourRoute(tourPlayback, personalActive(myRoute)); enterTour(); } };
 
   const enterTour = () => {
     const relationContext = relationReturnRef.current;
@@ -407,6 +406,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       zoomControls: "拖拽旋转 · 滚轮缩放 · 悬停读名 · 点击节点",
       relationControls: "关系展开中 · 关闭后恢复深度导航",
       center: "未知核心",
+      coreName: "认知边界",
     },
     en: {
       count: "concepts",
@@ -482,6 +482,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       zoomControls: "Drag to rotate, scroll to zoom, select a node to read it",
       relationControls: "Close the relation map to keep moving inward",
       center: "UNKNOWN CORE",
+      coreName: "BOUNDARY",
     },
   }[language];
   const admire = admiring && myRoute ? admireCopy(language, myRoute) : null;
@@ -583,7 +584,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         <p className="lede">{copy.ledeA}<br />{copy.ledeB}</p>
         {!selectedKey && activeLayer === 0 && !browsing && !admiring && (
           <AitiLaunch language={language} hasResult={myRoute !== null}
-            onStart={() => setComposeOpen(true)} onBrowse={() => setBrowsing(true)} />
+            onQuick={() => openCompose("quick")} onStart={() => openCompose("write")} onDive={dive.start} onBrowse={() => setBrowsing(true)} />
         )}
         <div className="legend">
           <span><i className="dot cyan" />{copy.layerColor}</span>
@@ -785,7 +786,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           </button>
         )}
         <AitiControls language={language} hasResult={myRoute !== null} touring={isTouring} playRef={tourTriggerRef} admiring={admiring} onAdmire={admireMyRoute}
-          showTest={activeLayer > 0 || selectedKey !== null || browsing} onPlay={playMyRoute} onOpen={() => setComposeOpen(true)} />
+          showTest={activeLayer > 0 || selectedKey !== null || browsing} onPlay={playMyRoute} onOpen={() => openCompose("quick")} />
         <span>
           {selectedKey ? copy.relationControls : viewMode === "structure" ? copy.controls : copy.zoomControls}
         </span>
@@ -793,9 +794,10 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
 
       <PersonalRouteLayer
         language={language} playback={tourPlayback} touring={isTouring}
-        open={composeOpen} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+        open={composeOpen} mode={composeMode} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
         onInspect={chooseConcept} onResult={setMyRoute} onAdmire={() => admireMyRoute(true)}
       />
+      {dive.on && <DiveBar language={language} layer={activeLayer} onStop={dive.stop} />}
       {isTouring && (
         <button
           ref={tourExitRef}
@@ -809,7 +811,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
 
       <div ref={coreLabelRef} className="center-label">
         <small>{copy.center}</small>
-        <b>BOUNDARY</b>
+        <b>{copy.coreName}</b>
       </div>
     </main>
   );
