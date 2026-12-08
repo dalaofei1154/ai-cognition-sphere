@@ -1,5 +1,21 @@
 # Changelog / 更新日志
 
+## Unreleased / 尚未发行
+
+### English
+
+- The homepage offers a 30-second AITI checklist, a written story you can send to your own AI, and an automatic dive through all eight layers.
+- The AITI result shows your route’s depth, the layers it visits, and nearby unlit concepts. You can play the route, rotate it in 3D, or save an AITI poster.
+- The sphere uses flowing points along its 270 semantic relations. The old wireframe shells and rings have been removed, and halos now brighten mainly during interaction.
+- Concept cards open with a plain-language explanation and related concepts. Definitions, follow-up questions, and sources are one click away.
+
+### 简体中文
+
+- 首屏加入 30 秒 AITI 快测、用自己的 AI 解读一段经历，以及自动潜入八层的导览。
+- AITI 结果显示星路深度、走过的层数和附近未点亮的概念。可以播放个人路线、在三维星图里旋转欣赏，也可以保存海报。
+- 球体由 270 条语义关系上的流动光点勾勒，移除旧线框和环形骨架，光晕主要在交互时亮起。
+- 概念卡优先显示一句话解释和相关概念，定义、延伸问题与来源可继续展开。
+
 ## 2.0.0 · 2026-11-29
 
 ### English
