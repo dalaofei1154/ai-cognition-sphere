@@ -7,8 +7,8 @@ import type { TourFrame } from "./cognition-tour";
 export type RoutePace = { dwell: number; travel: number; loop: boolean };
 /** Reviewing a route: time to read every caption, looping until stopped. */
 export const REVIEW_PACE: RoutePace = { dwell: 4, travel: 1.2, loop: true };
-/** A visitor reviewing their own route: same reading time, ending on its card. */
-export const PERSONAL_REVIEW_PACE: RoutePace = { dwell: 4, travel: 1.2, loop: false };
+/** A visitor replaying their own route: half the review time, ending on its card. */
+export const PERSONAL_REVIEW_PACE: RoutePace = { dwell: 2, travel: 0.6, loop: false };
 /** A shared link: about half a minute for a typical route, ending on its card. */
 export const SHARE_PACE: RoutePace = { dwell: 1.3, travel: 0.75, loop: false };
 export const STATION_DWELL = REVIEW_PACE.dwell;

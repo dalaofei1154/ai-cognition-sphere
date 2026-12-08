@@ -22,10 +22,12 @@ import { clampDepth } from "./sphere-visuals";
 import SoundToggle from "./sound-toggle";
 import LanguageSwitch from "./language-switch";
 import PersonalRouteLayer from "./personal-route-layer";
+import { AitiControls, AitiLaunch, AitiReturn, DiveBar, useAutoDive, admireCopy, personalActive, useAdmireRoute } from "./aiti-launch";
 import { useCosmicScore } from "./use-cosmic-score";
 import { useSphereScene } from "./use-sphere-scene";
 import { useSphereUrlState, type SphereReturnContext } from "./use-sphere-url-state";
-import { useTourPlayback } from "./use-tour-playback";
+import type { PersonalRoute } from "./personal-route";
+import { setTourRoute, useTourPlayback } from "./use-tour-playback";
 
 type SphereExperienceProps = {
   offlineMode?: boolean;
@@ -49,6 +51,12 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
   const [searchOpen, setSearchOpen] = useState(false);
   const [isTouring, setIsTouring] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [composeMode, setComposeMode] = useState<"quick" | "write">("write");
+  // The visitor's finished AITI route, if any. It takes the place the author's
+  // tour used to hold on the controls bar.
+  const [myRoute, setMyRoute] = useState<PersonalRoute | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const [admireOn, setAdmireOn] = useState(false);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const activeLayerRef = useRef(0);
   const autoRotateRef = useRef(true);
@@ -101,7 +109,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (!isTouring) {
+        if (!isTouring && !composeOpen) {
           setShowModelNote(false);
           setSearchOpen(true);
         }
@@ -113,7 +121,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isTouring, searchOpen]);
+  }, [isTouring, searchOpen, composeOpen]);
 
   const selectedConcept = selectedKey ? CONCEPT_BY_KEY.get(selectedKey) ?? null : null;
   const selectedRelations = useMemo(
@@ -222,6 +230,18 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     }
   };
 
+  const openCompose = (mode: "quick" | "write") => { setComposeMode(mode); setComposeOpen(true); };
+  const dive = useAutoDive(depthTargetRef, mountRef, Boolean(selectedKey || isTouring || composeOpen || searchOpen), () => { setBrowsing(true); navigateToLayer(1); });
+  // Admiring is the path view drawn with the visitor's own route.
+  const admiring = admireOn && viewMode === "path" && myRoute !== null;
+  useAdmireRoute(tourPlayback, myRoute, admiring, isTouring);
+  const admireMyRoute = (on: boolean) => {
+    setComposeOpen(false); setAdmireOn(on); chooseViewMode(on ? "path" : "structure");
+    if (on) { autoRotateRef.current = true; setAutoRotate(true); }
+  };
+
+  const playMyRoute = () => { if (myRoute) { setTourRoute(tourPlayback, personalActive(myRoute)); enterTour(); } };
+
   const enterTour = () => {
     const relationContext = relationReturnRef.current;
     tourReturnRef.current = relationContext ?? {
@@ -315,11 +335,12 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
     zh: {
       count: "概念节点",
       relations: "条语义关系",
-      eyebrow: "从表象，到边界",
-      titleA: "AI 不是一条",
-      titleB: "越来越难的直线",
-      ledeA: "向内，不是变得“高级”，而是不断追问能力成立的条件。",
-      ledeB: "点击任一节点，展开它的局部认知路径。",
+      eyebrow: "AITI · 201 颗 AI 概念星",
+      titleA: "你做过的事，",
+      titleB: "在星图的哪里？",
+      ledeA: "用一段自己的 AI 经历，找到与它有关的概念。",
+      ledeB: "测出你的 AITI，再看看身边还有哪些星没点亮。",
+
       layerColor: "颜色：认知层级",
       nodeSize: "大小：结构地位",
       glow: "辉光：激活状态",
@@ -335,6 +356,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       utility: "有什么用",
       inquiry: "继续追问",
       relatedConcepts: "相关概念",
+      more: "展开定义、原因和来源",
       inwardRelation: "↓ 向内延伸",
       sameLayerRelation: "→ 同层关联",
       outwardRelation: "↑ 返回外层",
@@ -362,8 +384,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       branches: ["生成", "构建", "模型", "产品", "现实", "失效", "理论", "边界"],
       pause: "暂停旋转",
       rotate: "自动旋转",
-      tour: "开始漫游",
-      mapPath: "生成我的路径",
       exitTour: "退出漫游",
       viewMode: "视图模式",
       structureMode: "结构",
@@ -387,15 +407,17 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       zoomControls: "拖拽旋转 · 滚轮缩放 · 悬停读名 · 点击节点",
       relationControls: "关系展开中 · 关闭后恢复深度导航",
       center: "未知核心",
+      coreName: "认知边界",
     },
     en: {
       count: "concepts",
       relations: "relations",
-      eyebrow: "From the surface to the boundary",
-      titleA: "AI is not a line",
-      titleB: "that simply gets harder",
-      ledeA: "Moving inward means asking what conditions make capability possible.",
-      ledeB: "Select any node to unfold its local cognitive path.",
+      eyebrow: "AITI · 201 AI concept stars",
+      titleA: "Where does what you've done",
+      titleB: "sit on the star chart?",
+      ledeA: "Start from something you've done with AI and find the concepts behind it.",
+      ledeB: "Get your AITI, then see which stars nearby you haven't lit yet.",
+
       layerColor: "COLOR: COGNITIVE LAYER",
       nodeSize: "SIZE: STRUCTURAL ROLE",
       glow: "GLOW: ACTIVE FOCUS",
@@ -411,6 +433,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       utility: "What it enables",
       inquiry: "Keep questioning",
       relatedConcepts: "Related concepts",
+      more: "Definition, why it matters and sources",
       inwardRelation: "↓ MOVE INWARD",
       sameLayerRelation: "→ SAME LAYER",
       outwardRelation: "↑ RETURN OUTWARD",
@@ -438,8 +461,6 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       branches: ["Generate", "Build", "Model", "Product", "Reality", "Failure", "Theory", "Boundary"],
       pause: "Pause",
       rotate: "Auto-rotate",
-      tour: "Start tour",
-      mapPath: "Map my path",
       exitTour: "Exit tour",
       viewMode: "View mode",
       structureMode: "Structure",
@@ -463,15 +484,13 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       zoomControls: "Drag to rotate, scroll to zoom, select a node to read it",
       relationControls: "Close the relation map to keep moving inward",
       center: "UNKNOWN CORE",
+      coreName: "BOUNDARY",
     },
   }[language];
-  const viewLabel = viewMode === "structure" ? copy.structureMode : copy.pathMode;
-  const overviewTitle = viewMode === "structure"
-    ? copy.structureTitle
-    : copy.pathTitle;
-  const overviewText = viewMode === "structure"
-    ? copy.structureText
-    : copy.pathText;
+  const admire = admiring && myRoute ? admireCopy(language, myRoute) : null;
+  const viewLabel = admire?.label ?? (viewMode === "structure" ? copy.structureMode : copy.pathMode);
+  const overviewTitle = admire?.title ?? (viewMode === "structure" ? copy.structureTitle : copy.pathTitle);
+  const overviewText = admire?.text ?? (viewMode === "structure" ? copy.structureText : copy.pathText);
 
   return (
     <main
@@ -561,10 +580,14 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         />
       )}
 
-      <section className={activeLayer > 0 || selectedKey ? "intro compact" : "intro"}>
+      <section className={activeLayer > 0 || selectedKey || browsing || admiring ? "intro compact" : "intro aiti-intro"}>
         <p className="eyebrow">{copy.eyebrow}</p>
         <h1>{copy.titleA}<br />{copy.titleB}</h1>
         <p className="lede">{copy.ledeA}<br />{copy.ledeB}</p>
+        {!selectedKey && activeLayer === 0 && !browsing && !admiring && (
+          <AitiLaunch language={language} hasResult={myRoute !== null}
+            onQuick={() => openCompose("quick")} onStart={() => openCompose("write")} onDive={dive.start} onBrowse={() => setBrowsing(true)} />
+        )}
         <div className="legend">
           <span><i className="dot cyan" />{copy.layerColor}</span>
           <span><i className="dot large" />{copy.nodeSize}</span>
@@ -584,6 +607,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
 
       {selectedConcept && selectedRelations ? (
         <aside className="relation-panel">
+          {myRoute && <AitiReturn language={language} route={myRoute} conceptKey={selectedConcept.key} onReturn={() => setComposeOpen(true)} />}
           <div className="relation-head">
             <span>{selectedNote ? copy.reading : copy.localMap}</span>
             <div className="relation-actions">
@@ -611,61 +635,57 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           </div>
           <h2>{localizedName(selectedConcept.name, language, selectedConcept.key)}</h2>
           {selectedNote ? (
+            // At rest the panel gives one sentence and the neighbouring stars;
+            // the fuller reading and the sources fold away behind one toggle.
             <div className="concept-reading">
               <section className="concept-plain">
                 <small>{copy.plain}</small>
                 <p>{selectedNote.plain[language]}</p>
               </section>
-              <section>
-                <small>{copy.what}</small>
-                <p>{selectedNote.definition[language]}</p>
-              </section>
-              <section>
-                <small>{copy.why}</small>
-                <p>{selectedNote.why[language]}</p>
-              </section>
-              <section>
-                <small>{copy.utility}</small>
-                <p>{selectedNote.utility[language]}</p>
-              </section>
-              <section className="concept-inquiry">
-                <small>{copy.inquiry}</small>
-                <p>{selectedNote.inquiry[language]}</p>
+              <section className="concept-nearby">
                 <small className="related-concepts-heading">{copy.relatedConcepts}</small>
                 <div className="deeper-links">
                   {selectedNote.deeper.map((key) => {
                     const concept = CONCEPT_BY_KEY.get(key);
                     if (!concept) return null;
                     const layerDelta = concept.layer.id - selectedConcept.layer.id;
-                    const layerDirection = layerDelta > 0
-                      ? "inward"
-                      : layerDelta < 0
-                        ? "outward"
-                        : "same";
-                    const directionLabel = layerDirection === "inward"
-                      ? copy.inwardRelation
-                      : layerDirection === "outward"
-                        ? copy.outwardRelation
-                        : copy.sameLayerRelation;
+                    const layerDirection = layerDelta > 0 ? "inward" : layerDelta < 0 ? "outward" : "same";
+                    const label = layerDirection === "inward" ? copy.inwardRelation
+                      : layerDirection === "outward" ? copy.outwardRelation : copy.sameLayerRelation;
                     return (
-                      <button
-                        key={key}
-                        data-layer-direction={layerDirection}
-                        onClick={() => chooseConcept(key)}
-                      >
+                      <button key={key} data-layer-direction={layerDirection} onClick={() => chooseConcept(key)}>
                         <i style={{ background: concept.layer.color }} />
-                        <span className="relation-depth-tag">{directionLabel}</span>
+                        <span className="relation-depth-tag">{label}</span>
                         <span>{localizedName(concept.name, language, concept.key)}</span>
                       </button>
                     );
                   })}
                 </div>
               </section>
+              <details className="concept-more">
+                <summary>{copy.more}</summary>
+                <section>
+                  <small>{copy.what}</small>
+                  <p>{selectedNote.definition[language]}</p>
+                </section>
+                <section>
+                  <small>{copy.why}</small>
+                  <p>{selectedNote.why[language]}</p>
+                </section>
+                <section>
+                  <small>{copy.utility}</small>
+                  <p>{selectedNote.utility[language]}</p>
+                </section>
+                <section className="concept-inquiry">
+                  <small>{copy.inquiry}</small>
+                  <p>{selectedNote.inquiry[language]}</p>
+                </section>
+                <ConceptEvidence language={language} note={selectedNote} />
+              </details>
             </div>
           ) : (
             <p>{selectedConcept.layer.question[language]}</p>
           )}
-          {selectedNote && <ConceptEvidence language={language} note={selectedNote} />}
           <div className="relation-flow">
             <div className="relation-column">
               <small>{copy.from}</small>
@@ -757,44 +777,25 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
         })}>
           {autoRotate ? copy.pause : copy.rotate}
         </button>
-        <div className="mode-switch" role="group" aria-label={copy.viewMode}>
-          {([
-            ["structure", copy.structureMode],
-            ["path", copy.pathMode],
-          ] as const).map(([mode, label]) => (
-            <button
-              key={mode}
-              data-mode={mode}
-              className={viewMode === mode ? "on" : ""}
-              aria-pressed={viewMode === mode}
-              onClick={() => chooseViewMode(mode)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          ref={tourTriggerRef}
-          className="tour-trigger"
-          onClick={enterTour}
-          aria-pressed={isTouring}
-        >
-          {copy.tour}
-        </button>
-        <button className="route-compose-trigger" onClick={() => setComposeOpen(true)}>{copy.mapPath}</button>
+        {/* The author path stays reachable at ?view=path; it is no longer offered here. */}
+        {viewMode === "path" && !admiring && (
+          <button type="button" className="mode-return" onClick={() => chooseViewMode("structure")}>
+            {copy.structureMode}
+          </button>
+        )}
+        <AitiControls language={language} hasResult={myRoute !== null} touring={isTouring} playRef={tourTriggerRef} admiring={admiring} onAdmire={admireMyRoute}
+          showTest={activeLayer > 0 || selectedKey !== null || browsing} onPlay={playMyRoute} onOpen={() => openCompose("quick")} />
         <span>
-          {selectedKey
-            ? copy.relationControls
-            : viewMode === "structure"
-              ? copy.controls
-              : copy.zoomControls}
+          {selectedKey ? copy.relationControls : viewMode === "structure" ? copy.controls : copy.zoomControls}
         </span>
       </div>
 
       <PersonalRouteLayer
         language={language} playback={tourPlayback} touring={isTouring}
-        open={composeOpen} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+        open={composeOpen} mode={composeMode} onOpenChange={setComposeOpen} onPlay={enterTour} onExit={exitTour}
+        onInspect={chooseConcept} onResult={setMyRoute} onAdmire={() => admireMyRoute(true)}
       />
+      {dive.on && <DiveBar language={language} layer={activeLayer} onStop={dive.stop} />}
       {isTouring && (
         <button
           ref={tourExitRef}
@@ -808,7 +809,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
 
       <div ref={coreLabelRef} className="center-label">
         <small>{copy.center}</small>
-        <b>BOUNDARY</b>
+        <b>{copy.coreName}</b>
       </div>
     </main>
   );

@@ -20,8 +20,8 @@ export const DEPTH_GESTURE_RANGE = 1.4;
 export const OVERVIEW_VOLUME = {
   bodyScaleBack: 1.14,
   bodyScaleFront: 1.24,
-  haloOpacityBack: 0.052,
-  haloOpacityFront: 0.205,
+  haloOpacityBack: 0.03,
+  haloOpacityFront: 0.12,
   haloOpacityLimb: 0.038,
   haloScaleCenter: 1.06,
   haloScaleEdge: 1.17,
@@ -242,5 +242,76 @@ export const CORE_RIM_FRAGMENT_SHADER = `
     float brokenEdge = smoothstep(0.12, 0.88, vDistortion);
     float alpha = uOpacity * rim * (0.42 + brokenEdge * 0.94);
     gl_FragColor = vec4(uColor * (0.72 + brokenEdge * 0.52), alpha);
+  }
+`;
+
+// The relation web: every concept relation drawn as a fine line that hugs the
+// shells. Together the lines are the sphere; there is no separate wireframe.
+// Each line grows from its inner end in the entrance, then rests as a faint
+// trace with small dots flowing along it from the relation's source to its
+// target, so the web reads as live and its direction stays legible.
+export const RELATION_WEB_VERTEX_SHADER = `
+  attribute float aProgress;
+  attribute float aDelay;
+  attribute vec3 aColor;
+  attribute vec2 aLayers;
+  attribute float aDistance;
+  attribute vec2 aFlow;
+  varying float vProgress;
+  varying float vDelay;
+  varying vec3 vColor;
+  varying vec2 vLayers;
+  varying float vDistance;
+  varying vec2 vFlow;
+  varying vec3 vLocalPosition;
+
+  void main() {
+    vProgress = aProgress;
+    vDelay = aDelay;
+    vColor = aColor;
+    vLayers = aLayers;
+    vDistance = aDistance;
+    vFlow = aFlow;
+    vLocalPosition = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const RELATION_WEB_FRAGMENT_SHADER = `
+  uniform float uSeconds;
+  uniform float uTime;
+  uniform float uOpacity;
+  uniform float uFocusLayer;
+  uniform float uFlow;
+  varying float vProgress;
+  varying float vDelay;
+  varying vec3 vColor;
+  varying vec2 vLayers;
+  varying float vDistance;
+  varying vec2 vFlow;
+  varying vec3 vLocalPosition;
+
+  // World units between dots, and the share of each gap a dot fills.
+  const float DOT_SPACING = 0.2;
+  const float DOT_LENGTH = 0.2;
+  const float FLOW_SPEED = 0.22;
+
+  void main() {
+    float grow = clamp((uSeconds - vDelay) / 1.1, 0.0, 1.0);
+    if (vProgress > grow) discard;
+    // The growing tip is briefly brighter, like a line being drawn.
+    float tip = grow < 1.0 ? smoothstep(grow - 0.12, grow, vProgress) * 1.6 : 0.0;
+    // Dots: a soft pulse every DOT_SPACING, moving along the line over time.
+    float travel = vDistance - uTime * FLOW_SPEED * vFlow.x * uFlow + vFlow.y;
+    float cell = fract(travel / DOT_SPACING);
+    float pulse = smoothstep(0.0, DOT_LENGTH * 0.5, cell)
+      * (1.0 - smoothstep(DOT_LENGTH * 0.5, DOT_LENGTH, cell));
+    // A faint continuous trace keeps the sphere readable between dots.
+    float trace = 0.22;
+    float focus = uFocusLayer < 0.5
+      ? 1.0
+      : (abs(vLayers.x - uFocusLayer) < 0.5 || abs(vLayers.y - uFocusLayer) < 0.5) ? 2.4 : 0.28;
+    float protection = smoothstep(0.68, 1.28, length(vLocalPosition));
+    gl_FragColor = vec4(vColor, uOpacity * (trace + pulse * 1.9 + tip) * focus * protection);
   }
 `;

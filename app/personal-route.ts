@@ -231,6 +231,8 @@ export async function routeLink(route: PersonalRoute, base: string) {
   if (current.protocol === "file:" && current.searchParams.get("lang") === "zh") {
     shareUrl.searchParams.set("lang", "zh");
   }
+  // A route link opens on the route alone, not on whatever the sharer had open.
+  ["concept", "layer", "view"].forEach((key) => shareUrl.searchParams.delete(key));
   shareUrl.hash = ROUTE_HASH_PREFIX + await encodeRoute(route);
   const url = shareUrl.href;
   return url.length < ROUTE_LINK_MAX
@@ -245,7 +247,7 @@ const PROMPT_COPY = {
       "只输出一个代码块，内容严格按示例格式，不要任何解释。",
       "按我经历的先后顺序，从概念表里选 5–15 个概念。",
       "每行写成：层号:KEY | 备注。KEY 必须原样照抄概念表。",
-      "备注用我自己的话，不超过 30 字。",
+      "备注摘录我原文中对应的那一句，不超过 30 字，不要改写、不要编造。",
       "不确定是否涉及的概念，宁可不选。",
       "title 是这条路线的标题，不超过 20 字。",
     ],
@@ -262,7 +264,7 @@ const PROMPT_COPY = {
       "Output a single code block in exactly the example format, with no explanation.",
       "Pick 5–15 concepts from the table, in the order I met them.",
       "Write each line as layer:KEY | note, copying the KEY exactly from the table.",
-      "Write each note in my own words, 30 characters at most.",
+      "Each note quotes the words from my account that point to the concept, 30 characters at most. Do not paraphrase or invent.",
       "If you are unsure a concept applies, leave it out.",
       "The title names the whole route, 30 characters at most.",
     ],
@@ -276,7 +278,9 @@ const PROMPT_COPY = {
 } as const;
 
 // Built from CONCEPTS on demand, so the list can never drift from the data.
-export function buildRoutePrompt(lang: Lang) {
+// When the visitor has already written their story here, it goes in place of
+// the placeholder, so they copy once and send.
+export function buildRoutePrompt(lang: Lang, story = "") {
   const copy = PROMPT_COPY[lang];
   const exampleKeys = ["1:CHATBOT", "1:PROMPT", "2:RAG"];
   return [
@@ -299,6 +303,6 @@ export function buildRoutePrompt(lang: Lang) {
     )),
     "",
     copy.story,
-    copy.placeholder,
+    story.replace(INVISIBLE, " ").trim() || copy.placeholder,
   ].join("\n");
 }

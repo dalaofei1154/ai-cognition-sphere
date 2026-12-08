@@ -144,8 +144,15 @@ test("overview structure uses a representative landmark backbone", () => {
     ({ source, target }) => landmarkKeys.has(source) && landmarkKeys.has(target),
   );
   assert.equal(backbone.length, 16);
-  assert.match(source, /const overviewRelations = resolvedRelations\.filter/);
-  assert.match(source, /curvedRelationPoints\(from, to\)/);
+});
+
+test("the relation web draws the sphere from every relation, without shells", () => {
+  assert.match(source, /resolvedRelations\.forEach\(\(\{ from, to \}, index\)/);
+  assert.match(source, /sphericalRoutePoints\(\[inner\.pos, outer\.pos\], WEB_SEGMENTS\)/);
+  assert.match(source, /edges\.userData\.relationCount = resolvedRelations\.length/);
+  assert.doesNotMatch(source, /wireframe: true/);
+  assert.doesNotMatch(source, /ringGeometries|shells\.push/);
+  assert.match(visualSource, /if \(vProgress > grow\) discard;/);
 });
 
 test("no concept is left as an unexplained isolated node", () => {
@@ -192,14 +199,16 @@ test("label policy separates overview, path and active-layer reading", () => {
   assert.match(policy, /return activeLayer === nodeLayer/);
 });
 
-test("structure and author path are the only public view modes", () => {
+test("structure and author path remain the only view modes", () => {
   assert.match(source, /type ViewMode = "structure" \| "path"/);
   assert.doesNotMatch(source, /type ViewMode[^\n]+stellar/);
   assert.match(source, /const \[viewMode, setViewMode\] = useState<ViewMode>\("structure"\)/);
   assert.match(source, /const chooseViewMode = \(mode: ViewMode\)/);
-  assert.match(source, /edges\.visible = currentViewMode === "structure"/);
+  assert.match(source, /const overviewWebActive = currentViewMode === "structure"/);
   assert.match(source, /const pathMode = currentViewMode === "path"/);
-  assert.match(source, /\["path", copy\.pathMode\]/);
+  // The author path is kept, but no longer offered on the homepage controls.
+  assert.doesNotMatch(source, /\["path", copy\.pathMode\]/);
+  assert.match(source, /chooseViewMode\("structure"\)/);
   assert.match(uiSource, /pathMode: "作者路径"/);
   assert.match(uiSource, /pathMode: "Author path"/);
   assert.doesNotMatch(uiSource, /ONE PATH|探索路径/);
@@ -225,7 +234,8 @@ test("onboarding and epistemic framing are explicit but restrained", () => {
   assert.match(source, /这是一种认知模型，不是唯一分类体系/);
   assert.match(source, /它不是完整的 AI 社会影响地图/);
   assert.match(source, /setShowScrollHint\(false\)/);
-  assert.match(source, /className=\{activeLayer > 0 \|\| selectedKey \? "intro compact"/);
+  assert.match(source, /className=\{activeLayer > 0 \|\| selectedKey \|\| browsing \|\| admiring \? "intro compact" : "intro aiti-intro"\}/);
+  assert.match(source, /<AitiLaunch /);
 });
 
 test("structure view owns a bounded continuous cognitive-depth navigator", () => {
@@ -261,7 +271,6 @@ test("shell crossing feedback is restrained and reduced-motion aware", () => {
   assert.match(source, /shellPulseAge <= 0\.26/);
   assert.match(source, /depthVeil\.style\.opacity/);
   assert.match(source, /reduceMotion \? 0\.035 : 0\.075/);
-  assert.match(source, /!reduceMotion && structureDepthActive && shellPulseLayer/);
   assert.match(source, /time - activationStart > \(reduceMotion \? 0\.12 : 0\.24\)/);
 });
 
@@ -319,11 +328,14 @@ test("overview volume strengthens real spheres without copying boundary halos", 
   assert.match(source, /float keyLight = smoothstep/);
 });
 
-test("ordinary nodes carry an external, perceptible and density-bounded corona", () => {
-  assert.match(source, /const irregularity = 0\.43/);
-  assert.match(source, /\(radius - irregularity\) \/ 0\.058/);
-  assert.ok(valueFromOverview("haloOpacityBack") >= 0.045);
-  assert.ok(valueFromOverview("haloOpacityFront") >= 0.18);
+test("ordinary nodes carry a smooth, quiet corona that state brightens", () => {
+  // At rest the ring is a thin soft edge outside the body, without rays;
+  // hover, selection and tours raise its opacity.
+  assert.match(source, /const edge = 0\.43/);
+  assert.match(source, /\(radius - edge\) \/ 0\.05/);
+  assert.doesNotMatch(source, /rayPattern/);
+  assert.ok(valueFromOverview("haloOpacityBack") >= 0.02 && valueFromOverview("haloOpacityBack") <= 0.04);
+  assert.ok(valueFromOverview("haloOpacityFront") >= 0.1 && valueFromOverview("haloOpacityFront") <= 0.14);
   assert.match(source, /const overviewSpaceCue = THREE\.MathUtils\.smoothstep/);
   assert.match(source, /OVERVIEW_VOLUME\.haloScaleCenter/);
   assert.match(source, /OVERVIEW_VOLUME\.haloScaleEdge/);

@@ -10,6 +10,8 @@ An AI cognition map you can enter. It begins with visible capabilities, then mov
 
 ![AI Cognition Sphere: from visible capabilities to cognitive boundaries](public/readme/en-overview.webp)
 
+The links above and the screenshots below show the published v2.0.0 release. The AITI features described here are available in the development build. [Run it locally](#run-locally)
+
 ### Use it offline
 
 Download and extract `AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip`, then open `AI-Cognition-Sphere-v2.0.0.html` in a current desktop browser. The same package works on Windows and macOS without installation, Node.js, or a network connection. The repository's **Code → Download ZIP** option contains the source code; use the offline-edition link above for the ready-to-open version.
@@ -71,9 +73,9 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 
 - **201 concept nodes** spanning visible capabilities, building methods, model mechanisms, production systems, real-world action, failure conditions, foundational theory, and cognitive boundaries.
 - **8 cognitive radii** that move toward conditions of validity, not from beginner to advanced.
-- **270 semantic relations** connecting adjacent concepts and questions.
-- **A 50-node author path** shaped by one real project experience. It is not a recommended learning path.
-- **A guided constellation tour** that traces the author’s 50 stations across the sphere. A comet marks the current leg, and captions introduce each concept.
+- **270 semantic relations** drawn as flowing points that form the sphere and connect related concepts.
+- **A 50-node author path** recording the questions that came up in one real project.
+- **Personal constellation tours** with a comet marking the current leg and captions introducing each station. You can also rotate and zoom your route freely in 3D.
 - **Bilingual content and sources** for every node: a plain-language introduction, definition, authorial interpretation, practical significance, a question to carry forward, editorial status, review date, and references.
 - **A readable index** containing every node and source without requiring WebGL.
 - **Shareable state** for concepts, views, layers, and language through the URL.
@@ -84,37 +86,29 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 
 ![Definitions, authorial interpretation, sources, and related concepts inside a node](public/readme/en-concept-detail.webp)
 
-*Every node can be opened to reveal its definition, interpretation, next question, editorial status, references, and local relations.*
+*In the development build, each node opens with a plain-language explanation and related concepts. Expand the details for its definition, significance, next question, and sources.*
 
-## Follow a tour or map your own path
+## Find your place on the star chart
 
-Choose **Start tour** to follow the author’s path. Click a progress dot or press an arrow key to jump between stations. Press Space to pause, or click a star to read its concept card. Choose **Resume tour** to continue from the same spot.
+- **Find my AITI in 30 seconds.** Pick at least three things you have done with AI to light up the corresponding stars and get a first reading. This works entirely in the browser.
+- **Write my story for a precise reading.** Describe what you did, copy the generated prompt to the AI you use, then paste its `ACS-PATH 1` reply into the sphere. You can also use the built-in sample reply to try the full flow.
+- **Dive from surface to boundary.** Follow the eight layers in order, or choose **Just explore** to move at your own pace.
 
-1. Choose **Map my path** and copy the prompt. Paste it into the AI you normally use, add your own account of working with AI, and ask it to pick concepts from the supplied list.
-2. Paste the whole reply back into the sphere. Check the station preview and any skipped lines, then choose **Play my path**. To try a route straight away, paste this example into the same box.
+To try a route straight away, choose the option to paste an existing reply and enter this example.
 
-   ```text
-   ACS-PATH 1
-   title: Giving my chatbot sources
-   1:CHATBOT | I asked for a summary
-   1:PROMPT | I narrowed the question
-   2:RAG | I added my project notes
-   ```
+```text
+ACS-PATH 1
+title: Giving my chatbot sources
+1:CHATBOT | I asked for a summary
+1:PROMPT | I narrowed the question
+2:RAG | I added my project notes
+```
 
-   Each station uses `layer:KEY` from the prompt’s concept list. Add `| note` to give the station its own caption. A route needs 3–20 recognized stations. The title and notes are optional. Titles longer than 40 characters and notes longer than 60 are shortened.
-3. The tour ends on a constellation card. Its route type combines four ranks and four navigation styles. The rank comes from the second-deepest station. The style depends on the number of stations and how the route moves between layers. The card shows a rarity based on simulated routes and can award the *All-Sky* and *Traverser* badges.
+A reply uses `layer:KEY` for each station and needs 3–20 recognized stations. The title and `| note` captions are optional. Titles are limited to 40 characters and notes to 60.
 
-**Privacy and sharing.** Your story goes only to the AI you choose. The sphere processes the pasted route in your browser and does not upload or store it. Choose **Copy link** on the constellation card to share. The offline edition also creates a link to the public website. The confirmation tells you how many notes the link includes. Anyone who opens it can read the route title and notes and play a shorter tour. The route stays in the `#route=` fragment, which browsers omit from server requests. If the link reaches 1,800 characters, shorten the notes or remove a station and try again.
+Your AITI combines four depth ranks and four ways of working with AI. The result shows how far your route reached, how many layers it crossed, and related stars you have yet to visit. You can adjust which stars count, save a poster, or choose **Play my route** or **Admire my route** to see it on the sphere.
 
-## Where to begin
-
-On your first visit, stay at the surface for a few seconds and take in the scale of the whole sphere.
-
-Then scroll inward. You do not need to understand every concept. Simply notice how the questions shift from “What can AI do?” to “Under what conditions can these capabilities hold?”
-
-If you have built an AI project, open **Author Path** and see whether you recognize any of its turning points.
-
-If you only want to find and read material, use search or go directly to the [readable index](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read).
+**Privacy and sharing.** The sphere processes your reply in the browser and keeps the draft and result in the current tab’s session. You choose what to send to your AI. If you share a route, the title, stations, and notes go into the link’s `#route=` fragment. Anyone with the link can read that information, and browsers omit the fragment from server requests. If the link reaches 1,800 characters, shorten the notes or remove a station and try again.
 
 ## The boundaries of this map
 
@@ -166,6 +160,7 @@ The project keeps its cognitive content, 3D scene, and interface state separate:
 - `app/concept-sources.ts` — reference sources.
 - `app/cognition-tour.ts` and `app/route-tour.ts` — the author path and the camera timeline used by both author and personal tours.
 - `app/personal-route.ts` and `app/route-archetype.ts` — route text, share links, and the route types shown on constellation cards.
+- `app/aiti-flow.tsx` and `app/aiti.ts` — the visitor’s assessment flow, route reading, and nearby stars.
 - `app/use-sphere-scene.ts` — 3D scene, camera, and animation lifecycle.
 - `app/sphere-experience.tsx` — interface state and interaction entry points.
 - `app/readable-index.tsx` and `app/read/` — the readable index, sharing the same content model as the sphere.
@@ -174,7 +169,7 @@ This separation allows the cognitive structure to be reviewed independently, the
 
 ## Current version
 
-`v2.0.0` introduces the star chart, guided constellation tours, and personal routes. [Changelog](CHANGELOG.md)
+The latest tagged release is `v2.0.0`. The development build adds the AITI visitor experience and the flowing relation web. [Changelog](CHANGELOG.md)
 
 The primary experience is designed for a large desktop browser. It is an interactive authored work first, while also providing a readable index, a universal offline edition, and automated verification.
 

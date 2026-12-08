@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CONCEPT_BY_KEY, LAYERS, conceptPosition, localizedName, type Lang } from "./cognition-model";
-import { routeLink, type PersonalRoute } from "./personal-route";
+import { ROUTE_MIN_STATIONS, routeLink, type PersonalRoute } from "./personal-route";
 import { routeArchetype } from "./route-archetype";
 import { BADGE_COPY, BADGE_LINE, LINE_COPY, RANK_COPY, RARITY_COPY, STYLE_COPY } from "./archetype-copy";
 
@@ -13,7 +13,11 @@ const COPY = {
     stations: "站",
     layer: (from: number, to: number) => from === to ? `第 ${from} 层` : `第 ${from} 层 → 第 ${to} 层`,
     copyLink: "复制链接",
-    makeMine: "生成我的",
+    makeMine: "我的 AITI",
+    sharedKind: "TA 的 AI 星图",
+    admire: "欣赏星路",
+    testMine: "测测我的 AITI →",
+    tooShort: (min: number) => `至少保留 ${min} 颗星才能生成分享链接。`,
     replay: "再看一遍",
     privacy: (count: number) => `链接里包含这条路线的标题和 ${count} 条备注，打开链接的人都能看到。`,
     confirm: "确定复制",
@@ -29,7 +33,11 @@ const COPY = {
     stations: "stations",
     layer: (from: number, to: number) => from === to ? `Layer ${from}` : `Layer ${from} → ${to}`,
     copyLink: "Copy link",
-    makeMine: "Map mine",
+    makeMine: "My AITI",
+    sharedKind: "Their AI star chart",
+    admire: "Admire it",
+    testMine: "Find my AITI →",
+    tooShort: (min: number) => `Keep at least ${min} stars to make a share link.`,
     replay: "Watch again",
     privacy: (count: number) => `The link contains this route's title and ${count} notes. Anyone who opens it can read them.`,
     confirm: "Copy",
@@ -53,6 +61,10 @@ type ConstellationCardProps = {
   route: PersonalRoute;
   onReplay: () => void;
   onCompose: () => void;
+  /** Someone else's route opened from a link: the card invites a test. */
+  shared?: boolean;
+  /** Leaves the tour and shows the route on the sphere to turn freely. */
+  onAdmire?: () => void;
 };
 
 // The finished route drawn as a star chart seen from the pole. A straight
@@ -72,7 +84,7 @@ const ringScale = (from: number, to: number) => {
 
 type ChartPoint = { layer: number; angle: number; x: number; y: number };
 
-function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) => number) {
+export function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) => number) {
   const end = to.x.toFixed(2) + " " + to.y.toFixed(2);
   if (from.layer !== to.layer) return "L " + end;
   let delta = to.angle - from.angle;
@@ -83,9 +95,9 @@ function legPath(from: ChartPoint, to: ChartPoint, ringRadius: (layer: number) =
   // The shorter way round; clockwise on screen when the longitude grows.
   return `A ${radius} ${radius} 0 0 ${delta > 0 ? 1 : 0} ${end}`;
 }
-export default function ConstellationCard({ language, route, onReplay, onCompose }: ConstellationCardProps) {
-  const [share, setShare] = useState<ShareState>({ step: "idle" });
-  const copy = COPY[language];
+type ChartStar = ChartPoint & { key: string; color: string; name: string };
+
+export function chartGeometry(route: PersonalRoute, language: Lang) {
   const layers = route.stations.flatMap((station) => {
     const concept = CONCEPT_BY_KEY.get(station.key);
     return concept ? [concept.layer.id] : [];
@@ -93,7 +105,7 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
   const fromLayer = Math.min(...layers);
   const toLayer = Math.max(...layers);
   const ringRadius = ringScale(fromLayer, toLayer);
-  const points = route.stations.flatMap((station) => {
+  const points: ChartStar[] = route.stations.flatMap((station) => {
     const concept = CONCEPT_BY_KEY.get(station.key);
     if (!concept) return [];
     const terms = concept.layer.terms;
@@ -110,12 +122,56 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
       y: -Math.cos(angle) * radius,
     }];
   });
-  if (!points.length) return null;
-  const first = points[0];
-  const last = points[points.length - 1];
-  const notes = route.stations.filter((station) => station.note).length;
-  const archetype = routeArchetype(route);
+  return { points, fromLayer, toLayer, ringRadius };
+}
 
+// The route as a polar star chart. `revealed` lights the first N stars and the
+// legs between them, which is how the ignition sequence draws it in.
+export function StarChart({ route, language, revealed, className }: {
+  route: PersonalRoute; language: Lang; revealed?: number; className?: string;
+}) {
+  const { points, fromLayer, toLayer, ringRadius } = chartGeometry(route, language);
+  if (!points.length) return null;
+  const shown = revealed ?? points.length;
+  return (
+    <svg className={className} viewBox="-11 -11 22 22" role="img" aria-label={points.map((point) => point.name).join(" → ")}>
+      <circle className="constellation-core" r={1.1} />
+      {LAYERS.filter((layer) => layer.id >= fromLayer && layer.id <= toLayer).map((layer) => (
+        <circle key={layer.id} className="constellation-ring" r={ringRadius(layer.id)} stroke={layer.color} />
+      ))}
+      {points.slice(1).map((point, index) => (
+        <path
+          key={"leg" + index}
+          className={index + 1 < shown ? "constellation-line on" : "constellation-line"}
+          d={"M " + points[index].x.toFixed(2) + " " + points[index].y.toFixed(2) + " " + legPath(points[index], point, ringRadius)}
+        />
+      ))}
+      {points.map((point, index) => (
+        <circle
+          key={point.key + index}
+          className={[
+            "constellation-star",
+            index === points.length - 1 && "end",
+            index < shown ? "on" : "off",
+            index === shown - 1 && revealed !== undefined && "newest",
+          ].filter(Boolean).join(" ")}
+          cx={point.x}
+          cy={point.y}
+          r={index === 0 || index === points.length - 1 ? 0.42 : 0.28}
+          fill={point.color}
+        />
+      ))}
+    </svg>
+  );
+}
+
+// Copying a share link always shows what the link exposes first.
+export function ShareLinkButton({ route, language, className = "primary" }: {
+  route: PersonalRoute; language: Lang; className?: string;
+}) {
+  const [share, setShare] = useState<ShareState>({ step: "idle" });
+  const copy = COPY[language];
+  const notes = route.stations.filter((station) => station.note).length;
   const copyLink = async () => {
     const link = await routeLink(route, window.location.href);
     if (!link.ok) {
@@ -129,38 +185,49 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
       setShare({ step: "manual", url: link.url });
     }
   };
+  if (route.stations.length < ROUTE_MIN_STATIONS) {
+    return <p className="constellation-warning">{copy.tooShort(ROUTE_MIN_STATIONS)}</p>;
+  }
+  return (
+    <>
+      {share.step === "confirm" ? (
+        <div className="constellation-confirm" role="alertdialog" aria-label={copy.copyLink}>
+          <p>{copy.privacy(notes)}</p>
+          <div className="constellation-actions">
+            <button type="button" className="primary" onClick={copyLink}>{copy.confirm}</button>
+            <button type="button" onClick={() => setShare({ step: "idle" })}>{copy.cancel}</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={className} onClick={() => setShare({ step: "confirm" })}>
+          {share.step === "copied" ? copy.copied : copy.copyLink}
+        </button>
+      )}
+      {share.step === "manual" && (
+        <label className="constellation-manual">
+          <span>{copy.manual}</span>
+          <input readOnly value={share.url} onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      )}
+      {share.step === "too-long" && <p className="constellation-warning">{copy.tooLong(share.length)}</p>}
+    </>
+  );
+}
+
+export default function ConstellationCard({ language, route, onReplay, onCompose, shared = false, onAdmire }: ConstellationCardProps) {
+  const copy = COPY[language];
+  const { points } = chartGeometry(route, language);
+  if (!points.length) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const archetype = routeArchetype(route);
 
   return (
     <section className="constellation-card" aria-label={route.title || copy.fallbackTitle}>
-      <svg viewBox="-11 -11 22 22" role="img" aria-label={points.map((point) => point.name).join(" → ")}>
-        <circle className="constellation-core" r={1.1} />
-        {LAYERS.filter((layer) => layer.id >= fromLayer && layer.id <= toLayer).map((layer) => (
-          <circle
-            key={layer.id}
-            className="constellation-ring"
-            r={ringRadius(layer.id)}
-            stroke={layer.color}
-          />
-        ))}
-        <path
-          className="constellation-line"
-          d={"M " + first.x.toFixed(2) + " " + first.y.toFixed(2) + " "
-            + points.slice(1).map((point, index) => legPath(points[index], point, ringRadius)).join(" ")}
-        />
-        {points.map((point, index) => (
-          <circle
-            key={point.key + index}
-            className={index === points.length - 1 ? "constellation-star end" : "constellation-star"}
-            cx={point.x}
-            cy={point.y}
-            r={index === 0 || index === points.length - 1 ? 0.42 : 0.28}
-            fill={point.color}
-          />
-        ))}
-      </svg>
+      <StarChart route={route} language={language} />
       <div className="constellation-text">
         <small>
-          {copy.kind} · {points.length} {copy.stations} · {copy.layer(first.layer, last.layer)}
+          {shared ? copy.sharedKind : copy.kind} · {points.length} {copy.stations} · {copy.layer(first.layer, last.layer)}
         </small>
         <h2>{route.title || copy.fallbackTitle}</h2>
         <p>{first.name} → {last.name}</p>
@@ -184,30 +251,19 @@ export default function ConstellationCard({ language, route, onReplay, onCompose
           ))}
         </div>
       )}
-      {share.step === "confirm" ? (
-        <div className="constellation-confirm" role="alertdialog" aria-label={copy.copyLink}>
-          <p>{copy.privacy(notes)}</p>
-          <div className="constellation-actions">
-            <button type="button" className="primary" onClick={copyLink}>{copy.confirm}</button>
-            <button type="button" onClick={() => setShare({ step: "idle" })}>{copy.cancel}</button>
-          </div>
+      {shared ? (
+        <div className="constellation-actions">
+          <button type="button" className="primary" onClick={onCompose}>{copy.testMine}</button>
+          <button type="button" onClick={onReplay}>{copy.replay}</button>
         </div>
       ) : (
         <div className="constellation-actions">
-          <button type="button" className="primary" onClick={() => setShare({ step: "confirm" })}>
-            {share.step === "copied" ? copy.copied : copy.copyLink}
-          </button>
+          <ShareLinkButton route={route} language={language} />
+          {onAdmire && <button type="button" onClick={onAdmire}>{copy.admire}</button>}
           <button type="button" onClick={onCompose}>{copy.makeMine}</button>
           <button type="button" onClick={onReplay}>{copy.replay}</button>
         </div>
       )}
-      {share.step === "manual" && (
-        <label className="constellation-manual">
-          <span>{copy.manual}</span>
-          <input readOnly value={share.url} onFocus={(event) => event.currentTarget.select()} />
-        </label>
-      )}
-      {share.step === "too-long" && <p className="constellation-warning">{copy.tooLong(share.length)}</p>}
     </section>
   );
 }
