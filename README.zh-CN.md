@@ -8,15 +8,15 @@
 
 一个可以进入的 AI 认知地图：从可见能力出发，逐渐走向模型、系统、现实行动、失效条件、基础理论与尚未解决的边界问题。
 
-[进入三维球体](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/?lang=zh) · [打开文字索引](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read?lang=zh) · **[下载通用离线版](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v2.0.0/AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip)** · [查看 v2.0.0 发布说明](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v2.0.0)
+**[打开新版星图](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/?lang=zh)** · [阅读文字索引](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read?lang=zh)
 
-![AI Cognition Sphere 中文界面：从表象走向认知边界](public/readme/zh-overview.webp)
-
-上方链接和下文截图对应已发行的 v2.0.0。本文介绍的 AITI 功能可在开发版中体验。[本地运行](#本地运行)
+![新版中文首页，显示 30 秒 AITI 快测入口和八层认知星图](public/readme/zh-live-overview.jpg)
 
 ### 离线使用
 
-下载并解压 `AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip`，然后使用当前主流桌面浏览器打开 `AI-Cognition-Sphere-v2.0.0.html`。同一个压缩包适用于 Windows 和 macOS，无需安装软件、Node.js 或保持联网。仓库中 **Code → Download ZIP** 下载的是项目源代码；如需直接打开的版本，请使用上方的离线版下载链接。
+[下载 v2.0.0 通用离线版](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v2.0.0/AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip) · [发行说明](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v2.0.0)
+
+解压 ZIP 后，用桌面浏览器打开 `AI-Cognition-Sphere-v2.0.0.html`。同一个压缩包适用于 Windows 和 macOS，无需安装软件、Node.js 或保持联网。要体验截图中的 AITI 快测和个人星路，请打开上方的新版星图。
 
 ## 为什么会有这颗球
 
@@ -46,10 +46,6 @@
 - **发光**表示当前被唤醒、关注或经过的区域。
 - **中央暗核**保留给仍然未知、无法被完全照亮的问题。
 
-![认知结构中的节点、语义关系与中央未知暗核](public/readme/zh-structure-core.webp)
-
-*节点由半径、颜色、大小、连线和发光状态共同表达；中央暗核保留给仍未解决的问题。*
-
 从外向内，八层结构依次是：
 
 1. 表象：接触 AI
@@ -60,14 +56,6 @@
 6. 失效：能力成立的条件
 7. 理论：基础理论
 8. 边界：尚未解决的问题
-
-<p align="center">
-  <img
-    src="public/readme/zh-cognitive-radius.png"
-    width="420"
-    alt="AI Cognition Sphere 的八层认知半径"
-  />
-</p>
 
 这是一种由实践经历形成的认知模型，不是唯一正确的 AI 分类体系。
 
@@ -82,13 +70,9 @@
 - **文字索引**：不依赖 WebGL，也能完整阅读全部节点和来源。
 - **可分享状态**：概念、视图、层级和语言可以保留在 URL 中。
 
-![由真实项目经历形成的 50 节点作者路径](public/readme/zh-author-path.webp)
+![现实锚定概念卡与高亮显示的局部关系](public/readme/zh-live-concept-detail.jpg)
 
-*作者路径记录概念结构中独立显影的一条实践路线，不是推荐学习顺序。*
-
-![概念节点中的定义、作者解释、来源与关联概念](public/readme/zh-concept-detail.webp)
-
-*开发版点开概念时，会先显示一句话解释和相关概念。展开后可继续阅读定义、意义、延伸问题和来源。*
+*点开概念先看到一句话解释和相关星点。展开后可继续阅读定义、意义、延伸问题和来源。*
 
 ## 找到自己在星图上的位置
 
@@ -108,7 +92,11 @@ title: 给聊天机器人找依据
 
 每站用 `层号:KEY` 表示。一条路径需要识别出 3–20 站。可选填标题和 `| 备注`，标题最多 40 字，单站备注最多 60 字。
 
-AITI 类型由四个认知阶位和四种 AI 实践方式组合而成。结果卡显示走到哪一层、走过多少层，以及和你相连但还没点亮的星。你可以去掉不贴切的星、保存海报，也可以点**播放我的路线**或**欣赏我的星路**回到三维星图。
+AITI 类型由四个认知阶位和四种 AI 实践方式组合而成。结果卡显示类型对应的层级、触及的层数，以及和你相连但还没点亮的星。你可以去掉不贴切的星、保存海报，也可以点**播放我的路线**或**欣赏我的星路**回到三维星图。
+
+![示例 AITI 结果显示四颗点亮的星、路线层级和附近的暗星](public/readme/zh-live-aiti-result.jpg)
+
+![四颗示例概念星相连，形成可以旋转查看的个人星路](public/readme/zh-live-personal-route.jpg)
 
 **隐私与分享。** 球体在浏览器内处理回复，草稿和结果保留在当前标签页的会话里。由你决定哪些内容要发给自己的 AI。分享路线时，标题、站点和备注会随链接的 `#route=` 片段一起分享。任何拿到链接的人都能读取这些内容，浏览器发送给服务器的请求不包含该片段。链接达到 1800 个字符时，可以缩短备注或减少站数后重试。
 
@@ -171,7 +159,7 @@ AITI 类型由四个认知阶位和四种 AI 实践方式组合而成。结果�
 
 ## 当前版本
 
-最新正式发行版为 `v2.0.0`。开发版加入了访客 AITI 流程和流动的关系线。[更新日志](CHANGELOG.md)
+[在线版](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/?lang=zh)已包含 AITI 访客体验和流动的关系线。最新带标签的离线发行版是 `v2.0.0`。[更新日志](CHANGELOG.md)
 
 当前版本以桌面大屏浏览器为主要体验环境。它首先是一件交互式作者作品，同时也提供可阅读索引、通用离线版与自动化验证。
 

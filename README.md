@@ -6,15 +6,15 @@
 
 An AI cognition map you can enter. It begins with visible capabilities, then moves inward through models, systems, real-world action, failure conditions, foundational theory, and questions that remain unresolved at the boundary.
 
-[Enter the 3D sphere](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev) · [Open the readable index](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read) · **[Download the offline edition](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v2.0.0/AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip)** · [View the v2.0.0 release](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v2.0.0)
+**[Open the live star chart](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/?lang=en)** · [Read the text index](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/read?lang=en)
 
-![AI Cognition Sphere: from visible capabilities to cognitive boundaries](public/readme/en-overview.webp)
-
-The links above and the screenshots below show the published v2.0.0 release. The AITI features described here are available in the development build. [Run it locally](#run-locally)
+![The current English homepage with the 30-second AITI checklist entry and the eight-layer star chart](public/readme/en-live-overview.jpg)
 
 ### Use it offline
 
-Download and extract `AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip`, then open `AI-Cognition-Sphere-v2.0.0.html` in a current desktop browser. The same package works on Windows and macOS without installation, Node.js, or a network connection. The repository's **Code → Download ZIP** option contains the source code; use the offline-edition link above for the ready-to-open version.
+[Download the v2.0.0 offline edition](https://github.com/dalaofei1154/ai-cognition-sphere/releases/download/v2.0.0/AI-Cognition-Sphere-v2.0.0-Universal-Offline.zip) · [Release notes](https://github.com/dalaofei1154/ai-cognition-sphere/releases/tag/v2.0.0)
+
+Extract the ZIP and open `AI-Cognition-Sphere-v2.0.0.html` in a current desktop browser. The package runs on Windows and macOS without installation, Node.js, or a network connection. For the AITI checklist and personal star routes shown here, open the live star chart above.
 
 ## Why this sphere exists
 
@@ -44,10 +44,6 @@ The sphere is not decoration. It is the structure of the model itself.
 - **Glow** marks regions that are active, attended to, or traversed.
 - **The dark core** is reserved for questions that remain unknown and cannot be fully illuminated.
 
-![Nodes, semantic relations, and the unknown core](public/readme/en-structure-core.webp)
-
-*Radius, color, scale, relations, and glow work together to describe each node. The dark core is kept for what remains unresolved.*
-
 From the outside inward, the eight layers are:
 
 1. Surface — Encounter AI
@@ -58,14 +54,6 @@ From the outside inward, the eight layers are:
 6. Failure — Conditions of Capability
 7. Theory — Foundations
 8. Boundary — Unresolved Questions
-
-<p align="center">
-  <img
-    src="public/readme/en-cognitive-radius.webp"
-    width="300"
-    alt="The eight cognitive radii of AI Cognition Sphere"
-  />
-</p>
 
 This is a cognitive model shaped by practical experience, not the one correct way to classify AI.
 
@@ -80,13 +68,9 @@ This is a cognitive model shaped by practical experience, not the one correct wa
 - **A readable index** containing every node and source without requiring WebGL.
 - **Shareable state** for concepts, views, layers, and language through the URL.
 
-![The 50-node author path formed through a real project](public/readme/en-author-path.webp)
+![The Grounding concept card next to its highlighted local relations](public/readme/en-live-concept-detail.jpg)
 
-*The author path lets one route through the structure come into view. It is a record of practice, not a prescribed order of study.*
-
-![Definitions, authorial interpretation, sources, and related concepts inside a node](public/readme/en-concept-detail.webp)
-
-*In the development build, each node opens with a plain-language explanation and related concepts. Expand the details for its definition, significance, next question, and sources.*
+*Each concept opens with a plain-language explanation and related stars. Expand the details for its definition, significance, next question, and sources.*
 
 ## Find your place on the star chart
 
@@ -106,7 +90,11 @@ title: Giving my chatbot sources
 
 A reply uses `layer:KEY` for each station and needs 3–20 recognized stations. The title and `| note` captions are optional. Titles are limited to 40 characters and notes to 60.
 
-Your AITI combines four depth ranks and four ways of working with AI. The result shows how far your route reached, how many layers it crossed, and related stars you have yet to visit. You can adjust which stars count, save a poster, or choose **Play my route** or **Admire my route** to see it on the sphere.
+Your AITI combines four depth ranks and four ways of working with AI. The result shows the layer used to assign your type, the number of distinct layers visited, and related stars you have yet to visit. You can adjust which stars count, save a poster, or choose **Play my route** or **Admire my route** to see it on the sphere.
+
+![Sample AITI result showing four lit stars, route depth and nearby concepts](public/readme/en-live-aiti-result.jpg)
+
+![Four stars from the sample result connected as a personal route](public/readme/en-live-personal-route.jpg)
 
 **Privacy and sharing.** The sphere processes your reply in the browser and keeps the draft and result in the current tab’s session. You choose what to send to your AI. If you share a route, the title, stations, and notes go into the link’s `#route=` fragment. Anyone with the link can read that information, and browsers omit the fragment from server requests. If the link reaches 1,800 characters, shorten the notes or remove a station and try again.
 
@@ -169,7 +157,7 @@ This separation allows the cognitive structure to be reviewed independently, the
 
 ## Current version
 
-The latest tagged release is `v2.0.0`. The development build adds the AITI visitor experience and the flowing relation web. [Changelog](CHANGELOG.md)
+The [live site](https://ai-cognition-sphere.ai-cognition-sphere.workers.dev/?lang=en) includes the AITI visitor experience and the flowing relation web. The latest tagged offline release is `v2.0.0`. [Changelog](CHANGELOG.md)
 
 The primary experience is designed for a large desktop browser. It is an interactive authored work first, while also providing a readable index, a universal offline edition, and automated verification.
 
