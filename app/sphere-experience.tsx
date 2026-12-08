@@ -356,6 +356,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       utility: "有什么用",
       inquiry: "继续追问",
       relatedConcepts: "相关概念",
+      more: "展开定义、原因和来源",
       inwardRelation: "↓ 向内延伸",
       sameLayerRelation: "→ 同层关联",
       outwardRelation: "↑ 返回外层",
@@ -432,6 +433,7 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
       utility: "What it enables",
       inquiry: "Keep questioning",
       relatedConcepts: "Related concepts",
+      more: "Definition, why it matters and sources",
       inwardRelation: "↓ MOVE INWARD",
       sameLayerRelation: "→ SAME LAYER",
       outwardRelation: "↑ RETURN OUTWARD",
@@ -633,61 +635,57 @@ export default function SphereExperience({ offlineMode = false }: SphereExperien
           </div>
           <h2>{localizedName(selectedConcept.name, language, selectedConcept.key)}</h2>
           {selectedNote ? (
+            // At rest the panel gives one sentence and the neighbouring stars;
+            // the fuller reading and the sources fold away behind one toggle.
             <div className="concept-reading">
               <section className="concept-plain">
                 <small>{copy.plain}</small>
                 <p>{selectedNote.plain[language]}</p>
               </section>
-              <section>
-                <small>{copy.what}</small>
-                <p>{selectedNote.definition[language]}</p>
-              </section>
-              <section>
-                <small>{copy.why}</small>
-                <p>{selectedNote.why[language]}</p>
-              </section>
-              <section>
-                <small>{copy.utility}</small>
-                <p>{selectedNote.utility[language]}</p>
-              </section>
-              <section className="concept-inquiry">
-                <small>{copy.inquiry}</small>
-                <p>{selectedNote.inquiry[language]}</p>
+              <section className="concept-nearby">
                 <small className="related-concepts-heading">{copy.relatedConcepts}</small>
                 <div className="deeper-links">
                   {selectedNote.deeper.map((key) => {
                     const concept = CONCEPT_BY_KEY.get(key);
                     if (!concept) return null;
                     const layerDelta = concept.layer.id - selectedConcept.layer.id;
-                    const layerDirection = layerDelta > 0
-                      ? "inward"
-                      : layerDelta < 0
-                        ? "outward"
-                        : "same";
-                    const directionLabel = layerDirection === "inward"
-                      ? copy.inwardRelation
-                      : layerDirection === "outward"
-                        ? copy.outwardRelation
-                        : copy.sameLayerRelation;
+                    const layerDirection = layerDelta > 0 ? "inward" : layerDelta < 0 ? "outward" : "same";
+                    const label = layerDirection === "inward" ? copy.inwardRelation
+                      : layerDirection === "outward" ? copy.outwardRelation : copy.sameLayerRelation;
                     return (
-                      <button
-                        key={key}
-                        data-layer-direction={layerDirection}
-                        onClick={() => chooseConcept(key)}
-                      >
+                      <button key={key} data-layer-direction={layerDirection} onClick={() => chooseConcept(key)}>
                         <i style={{ background: concept.layer.color }} />
-                        <span className="relation-depth-tag">{directionLabel}</span>
+                        <span className="relation-depth-tag">{label}</span>
                         <span>{localizedName(concept.name, language, concept.key)}</span>
                       </button>
                     );
                   })}
                 </div>
               </section>
+              <details className="concept-more">
+                <summary>{copy.more}</summary>
+                <section>
+                  <small>{copy.what}</small>
+                  <p>{selectedNote.definition[language]}</p>
+                </section>
+                <section>
+                  <small>{copy.why}</small>
+                  <p>{selectedNote.why[language]}</p>
+                </section>
+                <section>
+                  <small>{copy.utility}</small>
+                  <p>{selectedNote.utility[language]}</p>
+                </section>
+                <section className="concept-inquiry">
+                  <small>{copy.inquiry}</small>
+                  <p>{selectedNote.inquiry[language]}</p>
+                </section>
+                <ConceptEvidence language={language} note={selectedNote} />
+              </details>
             </div>
           ) : (
             <p>{selectedConcept.layer.question[language]}</p>
           )}
-          {selectedNote && <ConceptEvidence language={language} note={selectedNote} />}
           <div className="relation-flow">
             <div className="relation-column">
               <small>{copy.from}</small>

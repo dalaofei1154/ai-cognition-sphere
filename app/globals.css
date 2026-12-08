@@ -2565,3 +2565,19 @@ summary:focus-visible {
 .aiti-track .lit span { color: #b8c3d4; }
 .aiti-track .reached span { color: #fff3d6; font-weight: 600; }
 .aiti-position-note { margin: 8px 0 0; color: #8fa0b4; font-size: 11px; }
+
+/* ── Concept panel: one sentence and neighbours first ──────────── */
+.concept-reading .concept-nearby { border-left-color: transparent; padding-left: 0; }
+.concept-reading .concept-nearby .deeper-links { margin-top: 8px; }
+.concept-more { display: grid; gap: 12px; }
+.concept-more > summary {
+  list-style: none; cursor: pointer; width: fit-content;
+  color: #8fb7cc; font: 560 10px/1.4 var(--font-ui); letter-spacing: .02em;
+  text-decoration: underline; text-decoration-color: #3f5568; text-underline-offset: 4px;
+}
+.concept-more > summary::-webkit-details-marker { display: none; }
+.concept-more > summary::before { content: "+ "; }
+.concept-more[open] > summary::before { content: "− "; }
+.concept-more > summary:hover, .concept-more > summary:focus-visible { color: #f2fbff; outline: none; }
+.concept-more[open] { padding-bottom: 4px; }
+.concept-more[open] > section { margin-top: 2px; }
