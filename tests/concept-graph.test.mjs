@@ -150,7 +150,8 @@ test("the relation web draws the sphere from every relation, without shells", ()
   assert.match(source, /resolvedRelations\.forEach\(\(\{ from, to \}, index\)/);
   assert.match(source, /sphericalRoutePoints\(\[inner\.pos, outer\.pos\], WEB_SEGMENTS\)/);
   assert.match(source, /edges\.userData\.relationCount = resolvedRelations\.length/);
-  assert.match(source, /shell\.visible = false/);
+  assert.doesNotMatch(source, /wireframe: true/);
+  assert.doesNotMatch(source, /ringGeometries|shells\.push/);
   assert.match(visualSource, /if \(vProgress > grow\) discard;/);
 });
 

@@ -265,9 +265,6 @@ export function useSphereScene({
 
       const nodes: NodeDatum[] = [];
       const nodeByKey = new Map<string, NodeDatum>();
-      const shells: Mesh[] = [];
-      const ringMaterials: InstanceType<typeof THREE.LineBasicMaterial>[] = [];
-      const ringGeometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
       const hitTargets: Mesh[] = [];
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2(99, 99);
@@ -279,46 +276,9 @@ export function useSphereScene({
       let hover: NodeDatum | null = null;
       let press = { x: 0, y: 0 };
 
+      // No wireframe shells or armillary rings: the relation web draws the
+      // sphere, and each layer is read from where its stars sit.
       LAYERS.forEach((layer, layerIndex) => {
-        const shell = new THREE.Mesh(
-          new THREE.SphereGeometry(layer.radius, 42, 26),
-          new THREE.MeshBasicMaterial({
-            color: layer.color,
-            wireframe: true,
-            transparent: true,
-            opacity: layerIndex === 7 ? 0.068 : 0.011,
-          }),
-        );
-        shell.userData.layer = layer.id;
-        shells.push(shell);
-        root.add(shell);
-
-        // Armillary rings: one equator and two tilted meridians per cognitive radius,
-        // so the eight concentric layers read as structure rather than scattered points.
-        const ringMaterial = new THREE.LineBasicMaterial({
-          color: layer.color,
-          transparent: true,
-          opacity: 0.08,
-          depthWrite: false,
-        });
-        const ringPoints: Vector3[] = [];
-        for (let step = 0; step <= 160; step += 1) {
-          const angle = (step / 160) * Math.PI * 2;
-          ringPoints.push(new THREE.Vector3(Math.cos(angle) * layer.radius, 0, Math.sin(angle) * layer.radius));
-        }
-        const ringGeometry = new THREE.BufferGeometry().setFromPoints(ringPoints);
-        ringGeometries.push(ringGeometry);
-        [
-          [0, 0],
-          [Math.PI / 2, layerIndex * 0.39],
-          [Math.PI / 2 - 0.42, Math.PI / 2 + layerIndex * 0.39],
-        ].forEach(([tilt, turn]) => {
-          const ring = new THREE.Line(ringGeometry, ringMaterial);
-          ring.rotation.set(tilt, turn, 0, "YXZ");
-          shell.add(ring);
-        });
-        ringMaterials.push(ringMaterial);
-
         layer.terms.forEach((name, order) => {
           const count = layer.terms.length;
           const placement = conceptPosition(layer.id, order, count);
@@ -1422,11 +1382,6 @@ export function useSphereScene({
         const tourGridPresence = tourFrame
           ? THREE.MathUtils.smoothstep(tourFrame.distance, 18.5, 21.6)
           : 1;
-        // The wireframe shells and armillary rings are retired: the relation
-        // web below is what draws the sphere now.
-        shells.forEach((shell) => {
-          shell.visible = false;
-        });
         const overviewWebActive = currentViewMode === "structure"
           && selectedLayer === 0
           && sceneDepth < 0.7
@@ -2087,11 +2042,9 @@ export function useSphereScene({
         nodeCoronaTexture.dispose();
         coreCoronaTexture.dispose();
         flareTexture.dispose();
-        ringGeometries.forEach((geometry) => geometry.dispose());
         routeAheadGeometry.dispose();
         pathCore.geometry.dispose();
         pathGlow.geometry.dispose();
-        ringMaterials.forEach((ringMaterial) => ringMaterial.dispose());
         bloomPass.dispose();
         composer.dispose();
         renderer.dispose();
